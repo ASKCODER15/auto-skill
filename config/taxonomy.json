@@ -1,0 +1,224 @@
+{
+  "version": "2.1.0",
+  "stages_order": ["plan", "design", "build", "polish", "security", "qa"],
+  "stage_labels": {
+    "plan": "Stage 1 — Strategy, Story & Architecture",
+    "design": "Stage 2 — UI/UX, Visual System & Typography",
+    "build": "Stage 3 — Core Build, Editing & Creation",
+    "polish": "Stage 4 — Sound Design, Motion & Micro-Craft",
+    "security": "Stage 5 — Security, Privacy & Safety Shield",
+    "qa": "Stage 6 — Final QA, Proof & Delivery"
+  },
+  "stage_handoffs": {
+    "plan": "Approved brief, outline/beat sheet, or architecture spec + asset checklist",
+    "design": "Locked typography, color palette, layout system, or 1-frame visual preview",
+    "build": "Working core app, rough-cut video timeline, 3D scene, or structured deliverable",
+    "polish": "Mastered audio (-14 LUFS), captions, SFX, transitions, or micro-interactions",
+    "security": "Validated inputs, safe auth/permissions, zero exposed secrets",
+    "qa": "Verified build/tests, Lighthouse/A11y check, or ffprobe + contact sheet proof"
+  },
+  "gated_domains": ["bio-science", "robotics"],
+  "domains": {
+    "video-motion": {
+      "keywords": ["video", "reel", "reels", "shorts", "tiktok", "youtube", "remotion", "hyperframes", "chatcut", "footage", "clip", "cut", "edit", "editing", "montage", "transition", "b-roll", "broll", "camera", "color grading", "talking-head", "talking head", "promo", "launch video", "ugc", "rea", "rea-video", "remake", "screen record", "ffmpeg", "mp4", "timeline", "frame", "motion graphics", "showreel", "documentary", "film"],
+      "synonyms": ["instagram video", "ig reel", "short form", "viral clip", "ad video", "commercial", "reverse video"]
+    },
+    "typography": {
+      "keywords": ["typography", "kinetic typography", "font", "fonts", "typeface", "serif", "sans", "headline", "title card", "split-text", "split text", "kerning", "caption style", "word highlight", "karaoke", "text animation", "text reveal", "lettering", "editorial type"],
+      "synonyms": ["animated text", "moving text", "fancy text", "lyric video", "font pairing"]
+    },
+    "sound-audio": {
+      "keywords": ["audio", "sound", "sfx", "sound effect", "whoosh", "riser", "music", "bgm", "beat", "beat-sync", "bpm", "lufs", "loudness", "ducking", "voiceover", "tts", "narration", "elevenlabs", "whisper", "transcribe", "denoise", "mix", "mixing", "podcast", "earshot", "acestep"],
+      "synonyms": ["background music", "voice", "soundtrack", "audio balance", "bass hit"]
+    },
+    "storytelling": {
+      "keywords": ["story", "storyline", "storytelling", "narrative", "hook", "script", "storyboard", "pacing", "retention", "arc", "brief", "video-planning", "shot-director", "shot-composition", "beats"],
+      "synonyms": ["scriptwriting", "opening hook", "plot", "scene breakdown"]
+    },
+    "writing-marketing": {
+      "keywords": ["copywriting", "marketing", "campaign", "seo", "blog", "article", "newsletter", "content calendar", "pitch deck", "presentation", "slides", "documentation", "readme", "handbook", "wiki", "social media", "brand strategy", "launch plan", "growth", "funnel", "press release", "semrush"],
+      "synonyms": ["write a blog", "marketing plan", "ad copy", "content strategy", "landing copy"]
+    },
+    "design-ui": {
+      "keywords": ["design", "ui", "ux", "ui/ux", "layout", "landing page", "hero", "palette", "color", "glassmorphism", "neobrutalism", "minimal", "hallmark", "redesign", "figma", "canva", "stitch", "responsive", "visual", "brand", "thumbnail", "poster", "cover", "graphic", "illustration", "icon", "aesthetic", "css", "tailwind", "logo"],
+      "synonyms": ["look and feel", "beautiful", "modern website", "clean ui", "premium look", "saas design", "graphic design"]
+    },
+    "3d-game": {
+      "keywords": ["3d", "threejs", "three.js", "webgl", "webgl2", "r3f", "react-three-fiber", "shader", "glsl", "blender", "cad", "mesh", "gltf", "glb", "fly-over", "flyover", "game", "gameplay", "unity", "canvas", "p5", "p5.js", "procedural", "particles", "physics", "sprite", "walk cycle", "parallax"],
+      "synonyms": ["3d site", "interactive 3d", "browser game", "2d game", "character animation"]
+    },
+    "data-productivity": {
+      "keywords": ["data", "analytics", "dashboard", "spreadsheet", "excel", "csv", "sql", "chart", "visualization", "report", "digest", "tracker", "notion", "obsidian", "calendar", "semester", "crm", "invoice", "stripe", "finance", "kpi", "metrics", "bi", "pipeline"],
+      "synonyms": ["analyze data", "build a tracker", "weekly report", "organize notes", "business dashboard"]
+    },
+    "engineering": {
+      "keywords": ["code", "coding", "app", "application", "website", "web app", "frontend", "backend", "fullstack", "api", "rest", "graphql", "react", "nextjs", "next.js", "vue", "svelte", "flutter", "dart", "python", "typescript", "javascript", "node", "go", "rust", "cloudflare", "worker", "workers", "durable object", "database", "sqlite", "postgres", "mongodb", "firebase", "supabase", "netlify", "vercel", "cli", "sdk", "git", "refactor", "booking", "ecommerce", "saas"],
+      "synonyms": ["build me a", "create an app", "make a site", "platform", "portal", "software"]
+    },
+    "security": {
+      "keywords": ["security", "secure", "auth", "authentication", "oauth", "jwt", "login", "signup", "firestore.rules", "security rules", "turnstile", "captcha", "bot", "xss", "csrf", "sql injection", "secret", "secrets", "encryption", "vulnerability", "coderabbit-secure", "audit", "rbac", "privacy"],
+      "synonyms": ["protect", "safe login", "user accounts", "prevent hacking"]
+    },
+    "qa-ops": {
+      "keywords": ["qa", "test", "testing", "unit test", "widget test", "integration test", "e2e", "playwright", "verify", "quality", "video-qa", "ffprobe", "a11y", "accessibility", "wcag", "lighthouse", "web-perf", "performance", "core web vitals", "memory leak", "coverage", "lint", "code-review", "coderabbit", "deploy", "export", "platform-export", "ci/cd", "docker"],
+      "synonyms": ["check quality", "optimize speed", "fix bugs", "ship", "production ready"]
+    },
+    "ai-agents": {
+      "keywords": ["agent", "agents", "subagent", "swarm", "multi-agent", "mcp", "skill", "plugin", "workflow", "orchestrate", "rag", "embeddings", "gemini", "antigravity", "claude", "codex", "opencode", "cursor", "automation", "cron", "zapier", "prompt"],
+      "synonyms": ["ai assistant", "bot", "automate", "agentic"]
+    },
+    "bio-science": {
+      "keywords": ["genomics", "dna", "rna", "protein", "alphafold", "alphagenome", "clinvar", "pubchem", "chembl", "rdkit", "molecule", "smiles", "cheminformatics", "gtex", "gnomad", "uniprot", "pdb", "foldseek", "pymol", "crispr", "variant", "eqtl", "ncbi", "uberon", "europepmc", "biorxiv", "mass spectrometry", "clinical trial"],
+      "synonyms": []
+    },
+    "robotics": {
+      "keywords": ["mujoco", "mjcf", "robot", "robotics", "gripper", "servo", "sim2real", "kinematics", "urdf", "charuco", "fr3", "so101", "xlerobot", "locomotion", "teleop", "visual servoing"],
+      "synonyms": []
+    }
+  },
+  "role_indicators": {
+    "plan": ["plan", "planning", "brief", "storyboard", "architecture", "guidance", "fundamentals", "basics", "overview", "discover", "reverse", "rea-video", "analyze", "breakdown", "research", "spec", "router", "director", "strategy", "campaign"],
+    "design": ["design", "hallmark", "typography", "font", "style", "glassmorphism", "minimal", "neobrutalism", "color", "palette", "art-direction", "stitch", "figma", "canva", "layout", "theme", "brand", "materials", "lighting", "diagram", "mermaid"],
+    "build": ["create", "build", "edit-video", "short-form-edit", "remotion-create", "remotion-best-practices", "hyperframes", "workers", "flutter", "threejs", "ffmpeg", "cut-silences", "cut-mistakes", "faster-whisper", "implement", "database", "firestore", "geometry", "loaders", "interaction", "notion", "zapier", "dashboard"],
+    "polish": ["audio-mixing", "sfx", "real-sfx", "openverse-sfx", "voiceover", "captions", "subtitles", "beat-sync", "postprocessing", "shader", "effects", "motion-graphics", "kinetic", "gsap", "transitions", "thumbnails", "color-grading", "lipsync", "premium-web-animations"],
+    "security": ["security", "secure", "auth", "turnstile", "rules", "firestore-rules", "credentials", "encryption"],
+    "qa": ["qa", "video-qa", "character-animation-qa", "performance", "test", "review", "a11y", "perf", "web-perf", "doctor", "troubleshooting", "export", "platform-export", "deploy", "audit", "verify"]
+  },
+  "archetypes": {
+    "short_video_reel": {
+      "label": "Short-Form Video & Social Reel Studio Pipeline",
+      "triggers": ["reel", "reels", "shorts", "tiktok", "instagram video", "ig video", "talking head", "talking-head", "raw clip", "edit video", "edit this video", "edit this clip", "ugc", "promo video", "launch video", "ad video"],
+      "domains": ["storytelling", "video-motion", "typography", "sound-audio", "qa-ops"],
+      "stages": {
+        "plan": { "query": "video planning storytelling hook script beat cut silences faster whisper", "implicit_why": "Strong 2-second hook & clean transcript cut so viewers stay watching" },
+        "design": { "query": "kinetic typography motion art direction style library caption style", "implicit_why": "Editorial typography & visual hierarchy instead of generic boxed subtitles" },
+        "build": { "query": "short form edit edit video vertical shorts remotion best practices hyperframes", "implicit_why": "9:16 safe-zone framing & crisp visual beat changes every 1.5-2.5s" },
+        "polish": { "query": "audio mixing beat sync editing captions subtitles sound effects sfx", "implicit_why": "Balanced -14 LUFS loudness, ducked BGM, and beat-locked transitions" },
+        "qa": { "query": "video qa platform export ffprobe contact sheet", "implicit_why": "Zero black frames, verified codec/loudness, and platform-ready MP4" }
+      },
+      "hype_queries": [
+        { "query": "real sfx openverse sfx whoosh riser sound effects", "pitch": "Add beat-synced whooshes, risers, and sub-hits on visual cuts" },
+        { "query": "thumbnails cover frame poster", "pitch": "Auto-extract & design a high-CTR cover frame / thumbnail" }
+      ]
+    },
+    "reference_video_remake": {
+      "label": "Reference Video Reverse-Engineering & Remake (REA Pipeline)",
+      "triggers": ["rea video", "rea-video", "reverse engineer video", "how was this video made", "remake this video", "clone this video", "viral video clone", "analyze video editing", "reference video", "make a video like this"],
+      "domains": ["video-motion", "storytelling", "typography", "sound-audio", "qa-ops"],
+      "stages": {
+        "plan": { "query": "rea video reverse any video analyze video editing viral video cloner", "implicit_why": "Frame-by-frame shot, layer, lighting, BGM, and pacing deconstruction" },
+        "design": { "query": "style sampling motion art direction kinetic typography color grading", "implicit_why": "Match reference typography, color palette, and motion curves cleanly" },
+        "build": { "query": "hyperframes remotion best practices chatcut viral video cloner edit video", "implicit_why": "Rebuild shot structure with clean reusable layers" },
+        "polish": { "query": "audio mixing beat sync editing real sfx captions subtitles", "implicit_why": "Lock cuts to BPM grid and master audio to -14 LUFS" },
+        "qa": { "query": "video qa platform export", "implicit_why": "Verify frame parity, timing, and playback compatibility" }
+      },
+      "hype_queries": [
+        { "query": "kinetic typography gsap motion graphics", "pitch": "Upgrade static overlays in the reference into smooth kinetic typography" }
+      ]
+    },
+    "motion_typography_graphics": {
+      "label": "Kinetic Typography & Motion Graphics Pipeline",
+      "triggers": ["kinetic typography", "animate text", "animated headline", "title card", "lyric video", "motion graphics", "showreel", "explainer animation", "anidoodle", "logo animation"],
+      "domains": ["typography", "video-motion", "design-ui", "sound-audio", "qa-ops"],
+      "stages": {
+        "plan": { "query": "video planning motion art direction shot composition", "implicit_why": "Lock rhythm, font pairing, and 1-still preview before full render" },
+        "design": { "query": "kinetic typography style library color motion animation principles", "implicit_why": "Expressive font contrast, easing curves, and zero neon/glow slop" },
+        "build": { "query": "hyperframes remotion best practices gsap anidoodle motion graphics", "implicit_why": "Deterministic frame-accurate motion rendering" },
+        "polish": { "query": "beat sync editing audio mixing real sfx", "implicit_why": "Snap text slams to beat markers with crisp tactile SFX" },
+        "qa": { "query": "video qa character animation qa", "implicit_why": "Inspect sampled frames for clipping, overlap, and readability" }
+      },
+      "hype_queries": [
+        { "query": "threejs lighting 3d tilt camera cinematic camera", "pitch": "Add subtle 3D depth camera drift and foreground parallax layers" }
+      ]
+    },
+    "web_app_saas": {
+      "label": "Full-Stack Web / SaaS / Landing Page Studio Pipeline (Beginner Shield)",
+      "triggers": ["website", "web app", "landing page", "saas", "portfolio", "booking", "store", "e-commerce", "ecommerce", "portal", "page for my", "site for my", "redesign"],
+      "domains": ["design-ui", "typography", "engineering", "security", "qa-ops"],
+      "stages": {
+        "plan": { "query": "modern web guidance architecture fullstack planning", "implicit_why": "Clean component & data structure before writing UI code" },
+        "design": { "query": "hallmark frontend design frontend design brain ui ux typography", "implicit_why": "Distinctive, human-crafted layout & typography (never generic AI templates)" },
+        "build": { "query": "context7 mcp netlify frameworks firebase basics nextjs responsive web app", "implicit_why": "Mobile-first responsive build with clean state & API wiring" },
+        "polish": { "query": "gsap premium web animations frontend design brain micro interactions", "implicit_why": "60fps purposeful micro-interactions and hover/focus craft" },
+        "security": { "query": "firebase auth basics turnstile spin coderabbit secure credentials", "implicit_why": "Beginner Shield: input validation, safe auth, and bot/secret protection" },
+        "qa": { "query": "a11y debugging web perf code review application testing", "implicit_why": "Beginner Shield: keyboard/contrast accessibility, fast LCP, and bug audit" }
+      },
+      "hype_queries": [
+        { "query": "brag launch video website to hyperframes", "pitch": "Auto-turn your finished website into a 15-second shareable launch promo video" },
+        { "query": "threejs fundamentals shader background", "pitch": "Add a lightweight interactive 3D/WebGL hero accent" }
+      ]
+    },
+    "three_d_or_game": {
+      "label": "3D Web / Interactive Scene / Game Pipeline",
+      "triggers": ["3d", "three.js", "threejs", "webgl", "shader", "fly-over", "flyover", "game", "2d game", "3d game", "blender", "interactive scene", "particles", "canvas animation"],
+      "domains": ["3d-game", "design-ui", "sound-audio", "engineering", "qa-ops"],
+      "stages": {
+        "plan": { "query": "threejs fundamentals shot director animation principles", "implicit_why": "Lock camera curve, asset budget, and interaction loop upfront" },
+        "design": { "query": "threejs lighting threejs materials frontend design", "implicit_why": "Studio lighting, PBR materials, and clean UI HUD overlay" },
+        "build": { "query": "threejs geometry threejs interaction threejs loaders blender creation canvas procedural animation", "implicit_why": "Responsive controls, clean asset loading, and smooth frame loop" },
+        "polish": { "query": "threejs postprocessing real sfx audio mixing", "implicit_why": "Subtle bloom/DOF polish and tactile reactive audio cues" },
+        "qa": { "query": "threejs performance character animation qa web perf", "implicit_why": "60fps draw-call/memory budget and zero frame-drop verification" }
+      },
+      "hype_queries": [
+        { "query": "brag screen recording demos video qa", "pitch": "Capture a 60fps showcase trailer reel of your 3D scene/game" }
+      ]
+    },
+    "mobile_flutter_app": {
+      "label": "Mobile / Flutter Application Pipeline",
+      "triggers": ["flutter", "dart", "mobile app", "ios app", "android app", "phone app"],
+      "domains": ["engineering", "design-ui", "security", "qa-ops"],
+      "stages": {
+        "plan": { "query": "flutter apply architecture best practices flutter setup declarative routing", "implicit_why": "Layered UI/Logic/Data separation and deep-link routing" },
+        "design": { "query": "flutter build responsive layout frontend design", "implicit_why": "Adaptive phone + tablet layouts with zero RenderFlex overflow" },
+        "build": { "query": "flutter use http package flutter implement json serialization firebase", "implicit_why": "Typed models, resilient network calls, and clean state" },
+        "security": { "query": "firebase auth basics firestore rules creation credentials", "implicit_why": "Secure user sign-in and locked-down database rules" },
+        "qa": { "query": "flutter add widget test dart run static analysis", "implicit_why": "Automated widget tests, lint check, and accessibility audit" }
+      },
+      "hype_queries": [
+        { "query": "flutter add widget preview flutter setup localization", "pitch": "Add interactive widget previews and multi-language readiness" }
+      ]
+    },
+    "writing_marketing_campaign": {
+      "label": "Writing, Marketing, SEO & Brand Campaign Pipeline",
+      "triggers": ["marketing campaign", "content calendar", "seo audit", "copywriting", "blog post", "newsletter", "brand handbook", "team handbook", "pitch deck", "engineering wiki"],
+      "domains": ["writing-marketing", "storytelling", "design-ui", "data-productivity"],
+      "stages": {
+        "plan": { "query": "notion plan marketing campaigns notion research documentation notion spec to implementation", "implicit_why": "Ground messaging in research, audience personas, and measurable goals" },
+        "design": { "query": "beautiful mermaid generative ui frontend design thumbnails", "implicit_why": "Clear visual hierarchy, scannable diagrams, and standout cover visuals" },
+        "build": { "query": "notion create my team handbook notion build my engineering wiki article highlights", "implicit_why": "Structured, maintainable content system instead of scattered notes" },
+        "qa": { "query": "notion weekly project digest code review", "implicit_why": "Verify factual citations, readability, and consistent voice" }
+      },
+      "hype_queries": [
+        { "query": "article highlights brag launch video", "pitch": "Turn key article quotes or launch copy into editorial motion inserts" }
+      ]
+    },
+    "data_dashboard_ops": {
+      "label": "Data Analytics, Dashboards & Workspace Productivity Pipeline",
+      "triggers": ["analytics dashboard", "data dashboard", "build a tracker", "notion database", "organize my semester", "weekly digest", "spreadsheet", "sql pipeline", "metrics dashboard"],
+      "domains": ["data-productivity", "engineering", "design-ui", "qa-ops"],
+      "stages": {
+        "plan": { "query": "notion database designer notion organize my semester basin", "implicit_why": "Clean schema, unambiguous metrics, and low-friction views before building" },
+        "design": { "query": "generative ui beautiful mermaid frontend design", "implicit_why": "High-clarity charts and interactive visual layouts without clutter" },
+        "build": { "query": "basin notion database designer zapier quickstart automation", "implicit_why": "Automated ingestion, reliable queries, and repeatable workflows" },
+        "qa": { "query": "web perf a11y debugging code review", "implicit_why": "Verify calculation accuracy, responsive tables, and load speed" }
+      },
+      "hype_queries": [
+        { "query": "automation zapier quickstart", "pitch": "Schedule an automated weekly summary digest so insights arrive automatically" }
+      ]
+    },
+    "ai_agent_automation": {
+      "label": "AI Agent / Skill / MCP / Workflow Automation Pipeline",
+      "triggers": ["ai agent", "build a skill", "mcp server", "mcp app", "voice agent", "multi-agent", "automate", "scheduled task", "workflow script"],
+      "domains": ["ai-agents", "engineering", "security", "qa-ops"],
+      "stages": {
+        "plan": { "query": "agy customizations google antigravity sdk agents sdk", "implicit_why": "Pick the leanest primitive (Rule vs Skill vs Hook vs MCP vs Subagent)" },
+        "build": { "query": "mcp app development run workflow automation agents", "implicit_why": "Deterministic tool schemas, progressive disclosure, and low token burn" },
+        "security": { "query": "credentials coderabbit secure", "implicit_why": "Zero hardcoded API keys and safe write confirmations" },
+        "qa": { "query": "mcp testing dart add unit test code review", "implicit_why": "Schema validation, deterministic latency check, and edge-case tests" }
+      },
+      "hype_queries": [
+        { "query": "generative ui beautiful mermaid", "pitch": "Add rich interactive visual widgets or architecture diagrams" }
+      ]
+    }
+  }
+}

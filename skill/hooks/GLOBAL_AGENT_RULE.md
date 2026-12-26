@@ -1,0 +1,3 @@
+## Auto Skill — Always-On Proactive Specialist Relay
+- Before starting any multi-step build, UI/UX, website, video edit, REA video remake, typography, sound design, 3D/game, writing/marketing, data dashboard, or automation task (even when no skills are named), run `auto-skill advise "<user_prompt>" --cwd "<workspace>"` (or invoke the `auto-skill` skill).
+- Follow the returned stage-by-stage **Specialist Relay** (load only the active stage's `SKILL.md` files -> complete its handoff -> advance -> run final Security/QA) and proactively offer the 1–2 **Level-Up Upgrades**. Stay silent on greetings, quick questions, or 1-line fixes.

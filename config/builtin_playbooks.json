@@ -1,0 +1,210 @@
+{
+  "version": "2.2.0",
+  "stage_shield_tags": {
+    "plan": "Architecture & Brief",
+    "design": "Anti-Slop UI & Type",
+    "build": "Clean Core Build",
+    "polish": "Motion & Audio Craft",
+    "security": "Auth & Secret Shield",
+    "qa": "Tests, A11y & Proof QA"
+  },
+  "archetypes": {
+    "short_video_reel": {
+      "shield_tags": ["2s Hook & Cuts", "Editorial Type", "-14 LUFS Audio", "ffprobe Video QA"],
+      "stages": {
+        "plan": [
+          "Open with a 1.5-2.0s visual + spoken hook; cut all dead air >0.25s and repeated takes.",
+          "Map a visual beat change every 1.5-2.5s so retention never flattens."
+        ],
+        "design": [
+          "Pair 1 bold display sans with 1 clean accent style; keep captions to 2-4 words per pop.",
+          "Respect 9:16 social safe zones (leave top 14% and bottom 22% clear of UI chrome)."
+        ],
+        "build": [
+          "Assemble timeline cleanly in 1080x1920 @ 30/60fps (`yuv420p` + `faststart`).",
+          "Lock key cuts and zoom pops to the music beat grid."
+        ],
+        "polish": [
+          "Duck background music -15 to -18 dB under speech and normalize master to -14 LUFS / -1.0 dBTP.",
+          "Add subtle whooshes/risers on scene transitions without clipping."
+        ],
+        "qa": [
+          "Probe final MP4 with ffprobe (resolution, fps, duration, audio stream, loudness) and inspect sampled frames for black frames or text clipping."
+        ]
+      }
+    },
+    "reference_video_remake": {
+      "shield_tags": ["Shot Breakdown", "Style Match", "-14 LUFS Mix", "Frame Parity QA"],
+      "stages": {
+        "plan": [
+          "Deconstruct the reference shot-by-shot: source type (live/AI/3D/motion), cut rhythm, overlay layers, and audio cues.",
+          "Separate reusable visual templates from assets that must be replaced with the user's real media."
+        ],
+        "design": [
+          "Extract exact color palette, typography contrast, easing curves, and lighting mood before rebuilding."
+        ],
+        "build": [
+          "Rebuild shot structure in modular layers so timing, text, and footage stay easy to tweak."
+        ],
+        "polish": [
+          "Align motion slams and SFX hits to the reference BPM and master audio to -14 LUFS."
+        ],
+        "qa": [
+          "Compare side-by-side contact sheets against the reference pacing and verify playback via ffprobe."
+        ]
+      }
+    },
+    "motion_typography_graphics": {
+      "shield_tags": ["Typography System", "Easing Curves", "Beat-Sync SFX", "Frame QA"],
+      "stages": {
+        "plan": [
+          "Lock copy hierarchy, beat timings, and a 1-still layout preview before rendering full motion."
+        ],
+        "design": [
+          "Use intentional contrast (heavy sans + expressive italic or mono), generous negative space, and zero generic neon glow."
+        ],
+        "build": [
+          "Animate transforms and opacity on crisp ease-out/spring curves with staggered word/line reveals."
+        ],
+        "polish": [
+          "Sync visual hits to beat markers and add restrained tactile SFX."
+        ],
+        "qa": [
+          "Sample start, mid, and end frames to confirm zero text overlap, clipping, or unreadable contrast."
+        ]
+      }
+    },
+    "web_app_saas": {
+      "shield_tags": ["Anti-Slop UI", "Mobile-First", "Auth & Input Shield", "A11y & Perf QA"],
+      "stages": {
+        "plan": [
+          "Define data model, user flows, and minimal file boundaries before writing UI components."
+        ],
+        "design": [
+          "Use 1 intentional canvas + 1 neutral + 1 accent, purposeful font pairing, clear spacing hierarchy, and zero generic purple-gradient templates.",
+          "Design mobile-first (375px) up to desktop with unmistakable primary CTA hierarchy."
+        ],
+        "build": [
+          "Implement clean semantic HTML, responsive layout, loading/empty/error states, and real form handling."
+        ],
+        "polish": [
+          "Add smooth 60fps CSS/transform hover, focus, and transition micro-interactions respecting `prefers-reduced-motion`."
+        ],
+        "security": [
+          "Validate and sanitize all user inputs server-side, enforce auth/authorization checks, and keep secrets strictly in environment variables."
+        ],
+        "qa": [
+          "Run build/typecheck/tests, verify keyboard navigation + WCAG contrast + mobile overflow, and confirm zero console errors."
+        ]
+      }
+    },
+    "three_d_or_game": {
+      "shield_tags": ["Camera & Loop", "Studio Lighting", "Reactive SFX", "60fps Perf QA"],
+      "stages": {
+        "plan": [
+          "Lock core interaction loop, camera curve, and polygon/texture memory budget upfront."
+        ],
+        "design": [
+          "Use calibrated lighting, readable silhouette contrast, and uncluttered HUD chrome."
+        ],
+        "build": [
+          "Implement deterministic `requestAnimationFrame` delta-time loop, responsive controls, and clean resize/dispose handlers."
+        ],
+        "polish": [
+          "Apply restrained postprocessing (subtle bloom/DOF) and responsive audio feedback."
+        ],
+        "qa": [
+          "Verify 60fps stability, zero WebGL memory leaks on resize/unmount, and clean controls across viewports."
+        ]
+      }
+    },
+    "mobile_flutter_app": {
+      "shield_tags": ["Layered Arch", "Adaptive UI", "Auth & Rules", "Widget Test QA"],
+      "stages": {
+        "plan": [
+          "Separate UI, state/logic, and data layers cleanly with declarative navigation routes."
+        ],
+        "design": [
+          "Use responsive constraints (`LayoutBuilder`/`Expanded`) so phone and tablet layouts never hit RenderFlex overflow."
+        ],
+        "build": [
+          "Implement typed models, safe async error states, and resilient API calls."
+        ],
+        "security": [
+          "Protect user sessions, never embed private keys in client code, and lock down database rules."
+        ],
+        "qa": [
+          "Run static analysis (`dart analyze`) and widget tests covering core user flows."
+        ]
+      }
+    },
+    "writing_marketing_campaign": {
+      "shield_tags": ["Audience & Hook", "Visual Hierarchy", "Structured Copy", "Fact & Clarity QA"],
+      "stages": {
+        "plan": [
+          "Define target audience, single core promise, proof points, and measurable CTA before drafting."
+        ],
+        "design": [
+          "Structure with scannable headings, comparison tables, and clear diagrams instead of walls of text."
+        ],
+        "build": [
+          "Draft crisp, benefit-first copy with concrete examples and zero corporate filler."
+        ],
+        "qa": [
+          "Verify every claim/link/number, trim redundant sentences by 20%, and check consistent voice."
+        ]
+      }
+    },
+    "data_dashboard_ops": {
+      "shield_tags": ["Clean Schema", "Clarity Charts", "Automated Pipeline", "Accuracy QA"],
+      "stages": {
+        "plan": [
+          "Define exact KPI formulas, source-of-truth schema, and grain before building views."
+        ],
+        "design": [
+          "Lead with 3-5 executive summary metrics above detailed tables; use clear labels and units."
+        ],
+        "build": [
+          "Implement reproducible ingestion/query scripts with deterministic error handling."
+        ],
+        "qa": [
+          "Cross-check aggregations against raw rows, verify edge cases (nulls/zeros/timezones), and test load speed."
+        ]
+      }
+    },
+    "ai_agent_automation": {
+      "shield_tags": ["Lean Primitive", "Bounded Context", "Secret Hygiene", "Deterministic Eval"],
+      "stages": {
+        "plan": [
+          "Choose the leanest primitive (Rule vs Skill vs Hook vs Script vs MCP) and define strict input/output contracts."
+        ],
+        "build": [
+          "Use progressive disclosure (<500-line SKILL.md, deterministic scripts) to keep token usage minimal."
+        ],
+        "security": [
+          "Never hardcode credentials, redact secrets in logs, and require explicit confirmation for destructive writes."
+        ],
+        "qa": [
+          "Test both positive triggers and negative/silent cases with automated assertions and latency checks."
+        ]
+      }
+    },
+    "general": {
+      "shield_tags": ["Clear Plan", "Clean Execution", "Safety Check", "Verified Proof"],
+      "stages": {
+        "plan": [
+          "Clarify objective, constraints, files/assets to touch, and success criteria before editing."
+        ],
+        "build": [
+          "Keep modules focused, deterministic, and free of silent try/catch hacks or dead code."
+        ],
+        "security": [
+          "Validate external inputs and ensure zero secrets or credentials are exposed."
+        ],
+        "qa": [
+          "Run automated tests, linters, or live checks and show concrete pass/fail proof before finishing."
+        ]
+      }
+    }
+  }
+}

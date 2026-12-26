@@ -1,0 +1,42 @@
+name: Auto Skill CI (Multi-OS Verification)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} · Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.10", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Bytecode compile check (zero syntax errors)
+        run: |
+          python -m py_compile auto_skill.py skill/auto-skill/scripts/run_auto_skill.py engine/*.py tests/*.py
+
+      - name: Run isolated unit test suite
+        run: python tests/test_unit.py
+
+      - name: Run 26-scenario portable cross-field benchmark
+        run: python tests/test_universal_benchmark.py
+
+      - name: Dogfood Skill-Forge validator on Auto Skill's own SKILL.md
+        run: python auto_skill.py forge validate skill/auto-skill/SKILL.md --no-confusability
+
+      - name: Verify Zero-Skill Shield Day-0 Eval check
+        run: python auto_skill.py eval

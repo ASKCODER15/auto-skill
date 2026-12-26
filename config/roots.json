@@ -1,0 +1,41 @@
+{
+  "version": "2.1.0",
+  "project_relative_roots": [
+    { "rel": ".agents/skills", "scope": "project", "agent": "universal", "priority": 100 },
+    { "rel": ".agent/skills", "scope": "project", "agent": "universal", "priority": 99 },
+    { "rel": "_agents/skills", "scope": "project", "agent": "universal", "priority": 98 },
+    { "rel": ".claude/skills", "scope": "project", "agent": "claude", "priority": 96 },
+    { "rel": ".codex/skills", "scope": "project", "agent": "codex", "priority": 95 },
+    { "rel": ".cursor/skills", "scope": "project", "agent": "cursor", "priority": 94 },
+    { "rel": ".opencode/skills", "scope": "project", "agent": "opencode", "priority": 93 },
+    { "rel": ".windsurf/skills", "scope": "project", "agent": "windsurf", "priority": 92 }
+  ],
+  "global_roots": [
+    { "path": "~/.agents/skills", "scope": "global", "agent": "universal", "priority": 90, "mode": "recursive" },
+    { "path": "~/.gemini/config/skills", "scope": "global", "agent": "antigravity", "priority": 86, "mode": "recursive" },
+    { "path": "~/.claude/skills", "scope": "global", "agent": "claude", "priority": 82, "mode": "recursive" },
+    { "path": "~/.opencode/skills", "scope": "global", "agent": "opencode", "priority": 80, "mode": "recursive" },
+    { "path": "~/.config/opencode/skills", "scope": "global", "agent": "opencode", "priority": 79, "mode": "recursive" },
+    { "path": "~/.codex/skills", "scope": "global", "agent": "codex", "priority": 78, "mode": "recursive" },
+    { "path": "~/.cursor/skills", "scope": "global", "agent": "cursor", "priority": 76, "mode": "recursive" },
+    { "path": "~/.windsurf/skills", "scope": "global", "agent": "windsurf", "priority": 75, "mode": "recursive" },
+    { "path": "~/.gemini/config/plugins", "scope": "plugin", "agent": "antigravity", "priority": 65, "mode": "recursive" },
+    { "path": "~/.claude/plugins", "scope": "plugin", "agent": "claude", "priority": 60, "mode": "recursive" },
+    { "path": "~/.gemini/antigravity/builtin/skills", "scope": "builtin", "agent": "antigravity", "priority": 50, "mode": "recursive" }
+  ],
+  "taste_candidates": [
+    "DESIGN_TASTE.md",
+    "STYLE_GUIDE.md",
+    "BRAND_GUIDE.md",
+    "BRAND.md",
+    ".agents/DESIGN_TASTE.md",
+    ".agents/STYLE_GUIDE.md"
+  ],
+  "mcp_config_candidates": [
+    "~/.gemini/antigravity/mcp_config.json",
+    "~/.claude.json",
+    "~/.claude/mcp.json",
+    "~/.cursor/mcp.json",
+    "~/.codex/config.toml"
+  ]
+}

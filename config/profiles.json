@@ -1,0 +1,232 @@
+{
+  "version": "2.2.0",
+  "modes": {
+    "guide": {
+      "label": "Guide Mode",
+      "description": "Default collaborative mode — 4-line Glass-Box Receipt, Beginner/Zero-Skill Shield, clear step explanations, and 1-2 Level-Up upgrades.",
+      "max_skills_per_stage": 2,
+      "max_total_core_skills": 7,
+      "max_hype_upgrades": 2,
+      "include_implicit_stages": true,
+      "interaction_mode": "guide"
+    },
+    "auto": {
+      "label": "Auto Mode",
+      "description": "Fast hands-off execution — compact receipt, executes stage-by-stage immediately with lean token footprint.",
+      "max_skills_per_stage": 1,
+      "max_total_core_skills": 5,
+      "max_hype_upgrades": 1,
+      "include_implicit_stages": true,
+      "interaction_mode": "auto"
+    },
+    "deep": {
+      "label": "Deep Mode",
+      "description": "Principal Architect & Multi-Agent mode — up to 3 specialists on complex stages + strict Security, Perf & QA gates.",
+      "max_skills_per_stage": 3,
+      "max_total_core_skills": 9,
+      "max_hype_upgrades": 2,
+      "include_implicit_stages": true,
+      "interaction_mode": "deep"
+    }
+  },
+  "mode_aliases": {
+    "guide":     { "mode": "guide", "plain_summaries": false, "swarm_split": false },
+    "auto":      { "mode": "auto",  "plain_summaries": false, "swarm_split": false },
+    "deep":      { "mode": "deep",  "plain_summaries": false, "swarm_split": false },
+    "beginner":  { "mode": "guide", "plain_summaries": true,  "swarm_split": false },
+    "creator":   { "mode": "guide", "plain_summaries": false, "swarm_split": false },
+    "pro":       { "mode": "guide", "plain_summaries": false, "swarm_split": false },
+    "advanced":  { "mode": "deep",  "plain_summaries": false, "swarm_split": false },
+    "lean":      { "mode": "auto",  "plain_summaries": false, "swarm_split": false, "include_implicit_stages": false, "max_total_core_skills": 4 },
+    "autopilot": { "mode": "auto",  "plain_summaries": false, "swarm_split": false },
+    "swarm":     { "mode": "deep",  "plain_summaries": false, "swarm_split": true  }
+  },
+  "profiles": {
+    "guide": {
+      "description": "Collaborative Guide Mode — Glass-Box Receipt, Beginner/Zero-Skill Shield, and 1-2 Level-Up upgrades",
+      "max_skills_per_stage": 2,
+      "max_total_core_skills": 7,
+      "max_hype_upgrades": 2,
+      "include_implicit_stages": true,
+      "interaction_mode": "guide"
+    },
+    "auto": {
+      "description": "Fast Auto Mode — compact receipt, silent stage-by-stage execution",
+      "max_skills_per_stage": 1,
+      "max_total_core_skills": 5,
+      "max_hype_upgrades": 1,
+      "include_implicit_stages": true,
+      "interaction_mode": "auto"
+    },
+    "deep": {
+      "description": "Deep Architect Mode — deeper specialist coverage + strict security/perf/QA gates",
+      "max_skills_per_stage": 3,
+      "max_total_core_skills": 9,
+      "max_hype_upgrades": 2,
+      "include_implicit_stages": true,
+      "interaction_mode": "deep"
+    },
+    "beginner": {
+      "description": "Legacy alias for Guide Mode (with plain-English role summaries)",
+      "max_skills_per_stage": 2,
+      "max_total_core_skills": 7,
+      "max_hype_upgrades": 2,
+      "include_implicit_stages": true,
+      "interaction_mode": "guide"
+    },
+    "creator": {
+      "description": "Legacy alias for Guide Mode",
+      "max_skills_per_stage": 2,
+      "max_total_core_skills": 7,
+      "max_hype_upgrades": 2,
+      "include_implicit_stages": true,
+      "interaction_mode": "guide"
+    },
+    "pro": {
+      "description": "Legacy alias for Guide Mode",
+      "max_skills_per_stage": 2,
+      "max_total_core_skills": 7,
+      "max_hype_upgrades": 2,
+      "include_implicit_stages": true,
+      "interaction_mode": "guide"
+    },
+    "advanced": {
+      "description": "Legacy alias for Deep Mode",
+      "max_skills_per_stage": 3,
+      "max_total_core_skills": 9,
+      "max_hype_upgrades": 2,
+      "include_implicit_stages": true,
+      "interaction_mode": "deep"
+    },
+    "lean": {
+      "description": "Legacy alias for Auto Mode (minimal tokens)",
+      "max_skills_per_stage": 1,
+      "max_total_core_skills": 4,
+      "max_hype_upgrades": 1,
+      "include_implicit_stages": false,
+      "interaction_mode": "auto"
+    },
+    "autopilot": {
+      "description": "Legacy alias for Auto Mode",
+      "max_skills_per_stage": 1,
+      "max_total_core_skills": 5,
+      "max_hype_upgrades": 1,
+      "include_implicit_stages": true,
+      "interaction_mode": "auto"
+    },
+    "swarm": {
+      "description": "Legacy alias for Deep Mode (with multi-agent worker stage owners)",
+      "max_skills_per_stage": 2,
+      "max_total_core_skills": 8,
+      "max_hype_upgrades": 2,
+      "include_implicit_stages": true,
+      "interaction_mode": "deep"
+    }
+  },
+  "market_catalog": [
+    {
+      "id": "ffmpeg-cli",
+      "kind": "tool",
+      "domain": "video-motion",
+      "binary": "ffmpeg",
+      "title": "FFmpeg & ffprobe Media Engine",
+      "why": "Required for video cutting, loudness normalization (-14 LUFS), frame extraction, and Video QA.",
+      "install_windows": "winget install Gyan.FFmpeg",
+      "install_unix": "brew install ffmpeg  # or: sudo apt install ffmpeg"
+    },
+    {
+      "id": "uv-cli",
+      "kind": "tool",
+      "domain": "engineering",
+      "binary": "uv",
+      "title": "uv Fast Python Package & Script Runner",
+      "why": "Runs isolated Python tools (Faster-Whisper, data pipelines, MCP utilities) 10-100x faster than pip.",
+      "install_windows": "powershell -ExecutionPolicy ByPass -c \"irm https://astral.sh/uv/install.ps1 | iex\"",
+      "install_unix": "curl -LsSf https://astral.sh/uv/install.sh | sh"
+    },
+    {
+      "id": "ripgrep-cli",
+      "kind": "tool",
+      "domain": "engineering",
+      "binary": "rg",
+      "title": "ripgrep (rg) Instant Code Search",
+      "why": "Blazing-fast codebase search used by modern coding agents.",
+      "install_windows": "winget install BurntSushi.ripgrep.MSVC",
+      "install_unix": "brew install ripgrep"
+    },
+    {
+      "id": "blender-cli",
+      "kind": "tool",
+      "domain": "3d-game",
+      "binary": "blender",
+      "title": "Blender Headless 3D Creation & Render Engine",
+      "why": "Enables procedural 3D meshes, GLB/GLTF export, and Cycles/EEVEE renders from Python scripts.",
+      "install_windows": "winget install BlenderFoundation.Blender",
+      "install_unix": "brew install --cask blender"
+    },
+    {
+      "id": "playwright-cli",
+      "kind": "tool",
+      "domain": "qa-ops",
+      "binary": "npx",
+      "title": "Playwright Headless Browser & Frame Recorder",
+      "why": "Essential for live visual UI previews, E2E testing, and 60fps WebGL/HTML animation capture.",
+      "install_windows": "npx playwright install chromium",
+      "install_unix": "npx playwright install chromium"
+    },
+    {
+      "id": "remotion-skills",
+      "kind": "skill-pack",
+      "domain": "video-motion",
+      "slug_hints": ["remotion-best-practices", "remotion-create", "remotion-render"],
+      "title": "Remotion Programmatic Video Skill Pack",
+      "why": "Industry-standard React programmatic video, captions, 3D motion, and deterministic rendering.",
+      "install_hint": "npx skills add remotion-dev/skills"
+    },
+    {
+      "id": "faster-whisper-skill",
+      "kind": "skill-pack",
+      "domain": "sound-audio",
+      "slug_hints": ["faster-whisper", "captions-subtitles"],
+      "title": "Faster-Whisper Word-Level Transcription",
+      "why": "Local GPU/CPU word-accurate timestamps for talking-head silence cutting and kinetic captions.",
+      "install_hint": "pip install faster-whisper"
+    },
+    {
+      "id": "threejs-skill-pack",
+      "kind": "skill-pack",
+      "domain": "3d-game",
+      "slug_hints": ["threejs-fundamentals", "threejs-lighting", "threejs-postprocessing"],
+      "title": "Three.js & WebGL Complete Specialist Pack",
+      "why": "Modular specialists for geometry, PBR materials, studio lighting, shaders, and 60fps optimization.",
+      "install_hint": "Add Three.js specialist skills into ~/.agents/skills/"
+    },
+    {
+      "id": "ui-craft-pack",
+      "kind": "skill-pack",
+      "domain": "design-ui",
+      "slug_hints": ["hallmark", "frontend-design", "redesign-existing-projects"],
+      "title": "Anti-Slop UI/UX & Typography Design Pack",
+      "why": "Eliminates generic AI gradients/cards and enforces editorial typography and visual hierarchy.",
+      "install_hint": "Add hallmark / frontend-design into ~/.agents/skills/"
+    },
+    {
+      "id": "security-audit-pack",
+      "kind": "skill-pack",
+      "domain": "security",
+      "slug_hints": ["coderabbit-secure", "turnstile-spin", "firebase-auth-basics"],
+      "title": "Application Security, Auth & Secret Hygiene Pack",
+      "why": "Protects beginners and solo founders from exposed API keys, broken auth, and bot abuse.",
+      "install_hint": "Install security / auth skills into ~/.agents/skills/"
+    },
+    {
+      "id": "writing-productivity-pack",
+      "kind": "skill-pack",
+      "domain": "writing-marketing",
+      "slug_hints": ["notion-plan-marketing-campaigns", "notion-research-documentation", "beautiful-mermaid"],
+      "title": "Writing, Marketing & Knowledge Systems Pack",
+      "why": "Structures research docs, marketing campaigns, visual diagrams, and repeatable handbooks.",
+      "install_hint": "Install Notion / Mermaid / editorial skills into ~/.agents/skills/"
+    }
+  ]
+}

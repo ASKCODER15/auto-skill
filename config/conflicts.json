@@ -1,0 +1,60 @@
+{
+  "version": "2.0.0",
+  "mutually_exclusive_groups": [
+    {
+      "name": "ui_aesthetic_style",
+      "members": ["minimal", "neobrutalism", "glassmorphism"],
+      "reason": "Mixing Minimal, Neobrutalism, and Glassmorphism in one UI creates visual chaos. Pick one coherent direction."
+    },
+    {
+      "name": "new_vs_redesign_ui",
+      "members": ["hallmark", "redesign-existing-projects", "redesign-skill"],
+      "reason": "Hallmark is strictly for greenfield designs; redesign-existing-projects is for upgrading existing apps."
+    },
+    {
+      "name": "short_video_scaffolds",
+      "members": ["short-form-edit", "vertical-shorts", "short-form-video"],
+      "reason": "Avoid mixing legacy May Shorts scaffold (short-form-video) with modern short-form pipelines."
+    },
+    {
+      "name": "cloudflare_sandbox_versions",
+      "members": ["sandbox-stable", "sandbox-next", "sandbox-migrate-to-next"],
+      "reason": "Use only the Cloudflare Sandbox skill matching the target SDK version."
+    }
+  ],
+  "legacy_or_restricted_penalties": [
+    {
+      "slug": "short-form-video",
+      "penalty": 0.45,
+      "allow_if_prompt_contains": ["may shorts", "short-form-video", "legacy face-mode"]
+    },
+    {
+      "slug": "swarm_monitor",
+      "penalty": 0.90,
+      "allow_if_prompt_contains": ["/swarm", "swarm monitor"]
+    },
+    {
+      "slug": "swarm_pane",
+      "penalty": 0.90,
+      "allow_if_prompt_contains": ["/swarm", "swarm pane"]
+    }
+  ],
+  "contextual_rules": [
+    {
+      "slug": "hallmark",
+      "demote_if_prompt_contains": ["redesign", "existing site", "upgrade existing", "refactor ui", "audit existing"],
+      "penalty": 0.40
+    },
+    {
+      "slug": "redesign-existing-projects",
+      "demote_if_prompt_contains": ["from scratch", "new website", "new landing page", "build me a new"],
+      "penalty": 0.30
+    }
+  ],
+  "negative_description_patterns": [
+    "use only when working on those examples",
+    "only for the native-swarm worker",
+    "only for the coordinator of an active /swarm",
+    "deprecated"
+  ]
+}

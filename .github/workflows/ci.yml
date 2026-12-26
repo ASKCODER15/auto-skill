@@ -5,29 +5,20 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
 
 jobs:
   verify:
     name: ${{ matrix.os }} · Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            python-version: "3.10"
-          - os: ubuntu-latest
-            python-version: "3.12"
-          - os: ubuntu-latest
-            python-version: "3.13"
-          - os: windows-latest
-            python-version: "3.10"
-          - os: windows-latest
-            python-version: "3.12"
-          - os: windows-latest
-            python-version: "3.13"
-          - os: macos-latest
-            python-version: "3.12"
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.10", "3.12", "3.13"]
 
     steps:
       - name: Checkout repository
@@ -52,3 +43,19 @@ jobs:
 
       - name: Verify Zero-Skill Shield Day-0 Eval check
         run: python auto_skill.py eval
+
+  macos-smoke:
+    name: macos-latest · Python 3.12 (Scheduled / Manual)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m compileall -q auto_skill.py engine tests skill
+      - run: python tests/test_unit.py
+      - run: python tests/test_universal_benchmark.py
+      - run: python auto_skill.py forge validate skill/auto-skill/SKILL.md --no-confusability
+      - run: python auto_skill.py eval

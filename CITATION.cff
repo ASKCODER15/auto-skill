@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "Auto Skill: Universal Proactive Skill Orchestrator, Zero-Skill Shield & Built-In Skill-Forge for AI Coding Agents"
+message: "If you use Auto Skill in your research, workflow, or open-source tooling, please cite it as below."
+type: software
+authors:
+  - given-names: Anmol
+    family-names: Dubey
+    alias: ASKCODER15
+repository-code: "https://github.com/ASKCODER15/auto-skill"
+url: "https://askcoder15.github.io/auto-skill/"
+license: MIT
+version: "2.2.0"
+date-released: "2026-12-26"
+keywords:
+  - ai-agents
+  - skill-orchestrator
+  - claude-code
+  - codex
+  - antigravity
+  - cursor
+  - sqlite-fts5
+  - agentskills

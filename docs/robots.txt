@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://askcoder15.github.io/auto-skill/sitemap.xml

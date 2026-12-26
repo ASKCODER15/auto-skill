@@ -1,0 +1,31 @@
+# Auto Skill
+
+> One Prompt. Every Specialist. Zero Chaos. — Universal Glass-Box Skill Orchestrator, Zero-Skill Shield & Built-In Skill-Forge for every AI coding agent.
+
+- **Live Site**: https://askcoder15.github.io/auto-skill/
+- **GitHub Repository**: https://github.com/ASKCODER15/auto-skill
+- **Creator**: Anmol Dubey (https://github.com/ASKCODER15)
+- **License**: MIT (100% Free & Open Source)
+- **Version**: v2.2.0
+
+## What Auto Skill Does
+
+Auto Skill is a zero-dependency, 100% offline Python + SQLite FTS5 skill router and specialist orchestrator for AI coding agents (Antigravity, Claude Code, Codex, OpenCode, Cursor, Windsurf, Gemini CLI). Instead of dumping hundreds of `SKILL.md` files into an LLM context window or forgetting which installed skill to invoke, Auto Skill indexes all local skills in milliseconds (`<30ms` warm routing, `0` idle RAM, `0` LLM tokens spent scanning) and routes every prompt through a transparent 4-line Glass-Box Receipt and stage-by-stage Specialist Relay.
+
+## Core Capabilities
+
+1. **4-Line Glass-Box Receipt**: Shows the active mode, routing latency, matched local skills (or built-in SOP Blueprint), auto-filled Zero-Skill Shield essentials, and instant user controls (`skip shield`, `stop after Plan`).
+2. **Zero-Skill Shield**: Even with `0` local skills installed, Auto Skill automatically injects production-grade defaults (security hygiene, accessibility, responsive UI, error handling, verification) via built-in SOP Blueprints.
+3. **Built-In Skill-Forge**: Turn any repeatable workflow or correction into a clean, reusable `SKILL.md` package with one command.
+4. **Universal Agent Support**: Works across Antigravity, Claude Code, Codex, OpenCode, Cursor, and Windsurf with a single one-line installer.
+5. **Privacy & Speed**: 100% Python 3.10+ standard library + local SQLite FTS5 (`~/.auto-skill/registry.db`). No external `pip` packages, no vector databases, no cloud telemetry.
+
+## Quick Install
+
+```bash
+git clone https://github.com/ASKCODER15/auto-skill.git && cd auto-skill && python install.py
+```
+
+## Related Ecosystem
+
+- **TrendRepo** (https://trendrepo.web.app/) — Live GitHub trending repositories & installable AI Agent Skills Hub by Anmol Dubey.

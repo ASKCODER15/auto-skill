@@ -23,3 +23,8 @@ Desktop.ini
 *~
 .vscode/
 .idea/
+
+# Local video renders, HyperFrames projects & working media
+output/
+videos/
+photo/

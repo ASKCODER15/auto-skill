@@ -11,15 +11,16 @@ from typing import Any
 
 from . import __version__
 from .config_loader import AppConfig, load_config, save_user_config
-from .db import SkillRegistryDB
 from .doctor import DoctorReport, run_doctor
 from .eval_loop import EvalSummary, run_eval_summary
 from .forge import forge_create_skill, validate_skill_path
+from .receipt import format_advise_markdown, format_glassbox_receipt
+from .registry import SkillRegistryDB
 from .router import AdviseResult, advise
 from .triggers import detect_trigger_status, install_auto_triggers, remove_auto_triggers
 
-PRIMARY_MODES = ["guide", "auto", "deep"]
-LEGACY_ALIASES = ["beginner", "creator", "pro", "advanced", "lean", "autopilot", "swarm"]
+PRIMARY_MODES = ["guide", "ship", "auto"]
+LEGACY_ALIASES = ["beginner", "creator", "pro", "advanced", "lean", "autopilot", "swarm", "deep"]
 PROFILE_CHOICES = PRIMARY_MODES + LEGACY_ALIASES
 
 
@@ -31,93 +32,6 @@ def _ensure_utf8_stdout() -> None:
             pass
     elif isinstance(sys.stdout, io.TextIOWrapper):
         pass
-
-
-def format_glassbox_receipt(res: AdviseResult) -> str:
-    """Crisp 4-Line Glass-Box Receipt shown before execution for total clarity & control."""
-    picked_slugs = [sp.slug for st in res.stages for sp in st.specialists]
-    if picked_slugs:
-        skills_line = ", ".join(picked_slugs[:6])
-        if len(picked_slugs) > 6:
-            skills_line += f" (+{len(picked_slugs) - 6} more)"
-    else:
-        skills_line = f"0 local skills -> Built-in {res.archetype_label}"
-
-    shield_line = ", ".join(res.shield_added[:4]) if res.shield_added else "Standard QA Guardrails"
-    stop_note = f" | Stopping after {res.stop_after_stage.title()}" if res.stop_after_stage else ""
-
-    lines = [
-        f"Auto Skill [{res.mode_label}] • Routed in {res.elapsed_ms:.1f}ms ({res.unique_skills_indexed} skills indexed)",
-        f"• Goal    : {res.archetype_label} ({res.lane}{stop_note})",
-        f"• Skills  : {skills_line}",
-        f"• Shield  : {shield_line}",
-        '• Controls: Reply "skip shield" for raw mode, or "stop after Plan" to review first.',
-    ]
-    return "\n".join(lines)
-
-
-def format_advise_markdown(res: AdviseResult) -> str:
-    if not res.activated:
-        return ""
-
-    lines: list[str] = [format_glassbox_receipt(res), ""]
-
-    meta_parts: list[str] = [f"DOMAINS: {', '.join(res.active_domains)}"]
-    if res.detected_stacks:
-        meta_parts.append(f"PROJECT: {', '.join(res.detected_stacks)}")
-    if res.ready_tools:
-        meta_parts.append(f"TOOLS: {', '.join(res.ready_tools[:8])}")
-    lines.append(" | ".join(meta_parts))
-
-    if res.taste_locks:
-        lines.append("TASTE LOCK (Read before styling/editing):")
-        for tf in res.taste_locks[:2]:
-            lines.append(f"  - {tf}")
-
-    lines.append("")
-    if res.zero_skill_fallback:
-        lines.append("ZERO-SKILL SHIELD RELAY (No matching local SKILL.md yet — follow built-in pro checklists stage-by-stage):")
-    else:
-        lines.append("SPECIALIST RELAY (Load ONLY active stage SKILL.md -> complete handoff -> next stage):")
-
-    for st in res.stages:
-        owner_tag = f" [{st.swarm_owner}]" if res.swarm_split else ""
-        lines.append(f"- {st.stage_label}{owner_tag}")
-        if st.specialists:
-            for sp in st.specialists:
-                warn = f" [MISSING: {','.join(sp.missing_tools)}]" if sp.missing_tools else ""
-                role_note = f" ({sp.summary})" if res.plain_summaries and sp.summary else ""
-                lines.append(f"  * {sp.slug} [{sp.score:.2f}]{warn}: {sp.path}{role_note}")
-        else:
-            for rule in st.builtin_checklist:
-                lines.append(f"  * [Built-In Shield] {rule}")
-        lines.append(f"  > Out: {st.handoff_contract}")
-
-    if res.hype_upgrades:
-        lines.append("\nLEVEL-UP UPGRADES (Proactively offer 1-2 to user):")
-        for hp in res.hype_upgrades:
-            lines.append(f"  + {hp.slug} [{hp.score:.2f}]: {hp.pitch} ({hp.path})")
-
-    if res.gaps:
-        lines.append("\nGAPS & MARKET RECOMMENDATIONS:")
-        for gp in res.gaps:
-            lines.append(f"  ! [{gp.kind}] {gp.title}: {gp.why}")
-            lines.append(f"    Install: {gp.install_command}")
-
-    if res.stop_after_stage:
-        lines.append(
-            f"\nDIRECTOR RULE: Show the 4-line Auto Skill receipt above, execute up through '{res.stop_after_stage.title()}', then PAUSE for user approval."
-        )
-    elif res.resolved_mode == "auto":
-        lines.append(
-            "\nDIRECTOR RULE: Show the 4-line Auto Skill receipt above, then execute each stage in order and verify final QA before finishing."
-        )
-    else:
-        lines.append(
-            "\nDIRECTOR RULE: Show the 4-line Auto Skill receipt above, briefly offer the 1-2 Level-Up upgrade(s), and execute stage-by-stage with final QA proof."
-        )
-
-    return "\n".join(lines)
 
 
 def format_doctor_markdown(rep: DoctorReport) -> str:
@@ -460,7 +374,7 @@ def _cmd_setup_check(args: argparse.Namespace, cfg: AppConfig) -> int:
     print(f"  Skills Indexed   : {rep.unique_canonical_skills} unique ({rep.total_raw_files} files, {rep.redundant_file_copies} duplicates collapsed)")
     print(f"  Zero-Skill Shield: READY (works even with 0 local skills)")
     print(f"  Top Domains      : {top_doms or 'Built-in 9-archetype playbooks active'}")
-    print(f"  Active Mode      : {cfg.user_cfg.get('default_profile', 'guide')}  (modes: guide | auto | deep)")
+    print(f"  Active Mode      : {cfg.user_cfg.get('default_profile', 'guide')}  (modes: guide | ship | auto)")
     print(f"  Tools Ready      : {', '.join(rep.ready_binaries[:10]) or 'python'}")
     if rep.missing_binaries:
         print(f"  Optional Missing : {', '.join(rep.missing_binaries[:6])}")
@@ -487,7 +401,7 @@ def build_parser() -> argparse.ArgumentParser:
         pa = sub.add_parser(cmd_name, help=help_txt)
         pa.add_argument("prompt", help="User prompt text")
         pa.add_argument("--cwd", default=None, help="Target project directory")
-        pa.add_argument("--mode", default=None, choices=PROFILE_CHOICES, help="Primary mode: guide | auto | deep")
+        pa.add_argument("--mode", default=None, choices=PROFILE_CHOICES, help="Primary mode: guide | ship | auto")
         pa.add_argument("--profile", default=None, choices=PROFILE_CHOICES, help="Legacy alias for --mode")
         pa.add_argument("--format", default="md", choices=["md", "json", "receipt"])
         pa.add_argument("--force-scan", action="store_true")

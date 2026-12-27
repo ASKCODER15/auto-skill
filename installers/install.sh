@@ -51,7 +51,7 @@ if [ "$UNINSTALL" = "1" ]; then
 fi
 
 echo ""
-echo "=== AUTO SKILL v2.1 — UNIVERSAL MULTI-AGENT INSTALLER ==="
+echo "=== AUTO SKILL v3.0 — UNIVERSAL MULTI-AGENT INSTALLER ==="
 PY_VER="$($PY_BIN -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
 echo "[1/6] Verified Python $PY_VER ($PY_BIN)"
 

@@ -12,7 +12,7 @@ param(
     [string]$VaultPath = "",
     [string]$BrandPrefix = "",
     [string]$TasteFile = "",
-    [ValidateSet("guide", "auto", "deep", "beginner", "creator", "pro", "advanced", "lean", "autopilot", "swarm")]
+    [ValidateSet("guide", "ship", "auto", "deep", "beginner", "creator", "pro", "advanced", "lean", "autopilot", "swarm")]
     [string]$DefaultProfile = "guide",
     [switch]$NoAutoTrigger,
     [switch]$SkipPath,
@@ -56,7 +56,7 @@ if ($Uninstall) {
     exit 0
 }
 
-Write-Host "`n=== AUTO SKILL v2.1 — UNIVERSAL MULTI-AGENT INSTALLER ===" -ForegroundColor Cyan
+Write-Host "`n=== AUTO SKILL v3.0 — UNIVERSAL MULTI-AGENT INSTALLER ===" -ForegroundColor Cyan
 $PyVer = & python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
 Write-Host "[1/6] Verified Python $PyVer -> $($PyCmd.Source)" -ForegroundColor Green
 

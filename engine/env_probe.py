@@ -48,6 +48,29 @@ class ProjectDNA:
     media_files_present: bool = False
     brand_tokens: list[str] = field(default_factory=list)
 
+    def to_cache_dict(self) -> dict[str, Any]:
+        return {
+            "cwd": str(self.cwd),
+            "project_root": str(self.project_root),
+            "detected_stacks": self.detected_stacks,
+            "inferred_domains": self.inferred_domains,
+            "has_existing_ui": self.has_existing_ui,
+            "media_files_present": self.media_files_present,
+            "brand_tokens": self.brand_tokens,
+        }
+
+    @classmethod
+    def from_cache_dict(cls, d: dict[str, Any]) -> ProjectDNA:
+        return cls(
+            cwd=Path(str(d["cwd"])),
+            project_root=Path(str(d["project_root"])),
+            detected_stacks=list(d.get("detected_stacks", [])),
+            inferred_domains=list(d.get("inferred_domains", [])),
+            has_existing_ui=bool(d.get("has_existing_ui", False)),
+            media_files_present=bool(d.get("media_files_present", False)),
+            brand_tokens=list(d.get("brand_tokens", [])),
+        )
+
 
 @dataclass
 class EnvSnapshot:
@@ -57,16 +80,33 @@ class EnvSnapshot:
     project_dna: ProjectDNA
 
 
-def _probe_binaries_cached(cache_path: Path, force_refresh: bool = False) -> dict[str, bool]:
-    if not force_refresh and cache_path.is_file():
-        try:
-            data = json.loads(cache_path.read_text(encoding="utf-8"))
-            if (time.time() - float(data.get("ts", 0))) < ENV_CACHE_TTL_SEC:
-                cached = data.get("binaries")
-                if isinstance(cached, dict):
-                    return {k: bool(v) for k, v in cached.items()}
-        except Exception:
-            pass
+_ENV_MEM_CACHE: dict[str, tuple[float, dict[str, bool], list[str]]] = {}
+
+
+def _probe_env_cached(cfg: AppConfig, force_refresh: bool = False) -> tuple[dict[str, bool], list[str]]:
+    cache_path = cfg.env_cache_path
+    cache_key = str(cache_path)
+    now = time.time()
+
+    if not force_refresh:
+        mem_hit = _ENV_MEM_CACHE.get(cache_key)
+        if mem_hit and (now - mem_hit[0]) < ENV_CACHE_TTL_SEC:
+            return mem_hit[1], mem_hit[2]
+
+        if cache_path.is_file():
+            try:
+                data = json.loads(cache_path.read_text(encoding="utf-8"))
+                ts = float(data.get("ts", 0))
+                if (now - ts) < ENV_CACHE_TTL_SEC:
+                    cached_bins = data.get("binaries")
+                    cached_mcps = data.get("mcp_servers")
+                    if isinstance(cached_bins, dict) and isinstance(cached_mcps, list):
+                        bins_out = {k: bool(v) for k, v in cached_bins.items()}
+                        mcps_out = [str(x) for x in cached_mcps]
+                        _ENV_MEM_CACHE[cache_key] = (ts, bins_out, mcps_out)
+                        return bins_out, mcps_out
+            except Exception:
+                pass
 
     found: dict[str, bool] = {}
     for b in PROBED_BINARIES:
@@ -75,14 +115,17 @@ def _probe_binaries_cached(cache_path: Path, force_refresh: bool = False) -> dic
         else:
             found[b] = bool(shutil.which(b))
 
+    mcps = _probe_mcp_servers(cfg)
+    _ENV_MEM_CACHE[cache_key] = (now, found, mcps)
     try:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
         cache_path.write_text(
-            json.dumps({"ts": time.time(), "binaries": found}),
+            json.dumps({"ts": now, "binaries": found, "mcp_servers": mcps}),
             encoding="utf-8",
         )
     except Exception:
         pass
-    return found
+    return found, mcps
 
 
 def _probe_mcp_servers(cfg: AppConfig) -> list[str]:
@@ -249,15 +292,74 @@ def discover_taste_files(cfg: AppConfig, cwd: Path) -> list[str]:
     return found
 
 
+_DNA_MEM_CACHE: dict[str, tuple[float, ProjectDNA]] = {}
+_TASTE_MEM_CACHE: dict[str, tuple[float, list[str]]] = {}
+
+
 def probe_environment(
     cfg: AppConfig,
     cwd: Path | None = None,
     force_refresh: bool = False,
 ) -> EnvSnapshot:
     target_cwd = (cwd or Path.cwd()).resolve()
+    cwd_str = str(target_cwd)
+    now = time.time()
+
+    binaries, mcps = _probe_env_cached(cfg, force_refresh=force_refresh)
+
+    taste_key = f"{cwd_str}|{len(cfg.user_cfg.get('taste_files', []))}"
+    dna_hit = _DNA_MEM_CACHE.get(cwd_str)
+    taste_hit = _TASTE_MEM_CACHE.get(taste_key)
+
+    if not force_refresh and dna_hit and (now - dna_hit[0]) < 60.0 and taste_hit and (now - taste_hit[0]) < 60.0:
+        return EnvSnapshot(
+            binaries=binaries,
+            mcp_servers=mcps,
+            taste_files=taste_hit[1],
+            project_dna=dna_hit[1],
+        )
+
+    # Check disk workspace_cache inside env_cache.json for cross-process CLI speed (<0.5 ms)
+    disk_obj: dict[str, Any] = {}
+    if not force_refresh and cfg.env_cache_path.is_file():
+        try:
+            disk_obj = json.loads(cfg.env_cache_path.read_text(encoding="utf-8"))
+            ws_map = disk_obj.get("workspaces", {})
+            ws_entry = ws_map.get(taste_key) if isinstance(ws_map, dict) else None
+            if isinstance(ws_entry, dict) and (now - float(ws_entry.get("ts", 0))) < 60.0:
+                dna = ProjectDNA.from_cache_dict(ws_entry["dna"])
+                tastes = [str(x) for x in ws_entry.get("tastes", [])]
+                _DNA_MEM_CACHE[cwd_str] = (now, dna)
+                _TASTE_MEM_CACHE[taste_key] = (now, tastes)
+                return EnvSnapshot(
+                    binaries=binaries,
+                    mcp_servers=mcps,
+                    taste_files=tastes,
+                    project_dna=dna,
+                )
+        except Exception:
+            disk_obj = {}
+
+    dna = inspect_project_dna(target_cwd)
+    tastes = discover_taste_files(cfg, target_cwd)
+    _DNA_MEM_CACHE[cwd_str] = (now, dna)
+    _TASTE_MEM_CACHE[taste_key] = (now, tastes)
+
+    try:
+        if not disk_obj and cfg.env_cache_path.is_file():
+            disk_obj = json.loads(cfg.env_cache_path.read_text(encoding="utf-8"))
+        ws_map = disk_obj.setdefault("workspaces", {})
+        if isinstance(ws_map, dict):
+            if len(ws_map) > 16:
+                ws_map.clear()
+            ws_map[taste_key] = {"ts": now, "dna": dna.to_cache_dict(), "tastes": tastes}
+            cfg.env_cache_path.write_text(json.dumps(disk_obj), encoding="utf-8")
+    except Exception:
+        pass
+
     return EnvSnapshot(
-        binaries=_probe_binaries_cached(cfg.env_cache_path, force_refresh=force_refresh),
-        mcp_servers=_probe_mcp_servers(cfg),
-        taste_files=discover_taste_files(cfg, target_cwd),
-        project_dna=inspect_project_dna(target_cwd),
+        binaries=binaries,
+        mcp_servers=mcps,
+        taste_files=tastes,
+        project_dna=dna,
     )

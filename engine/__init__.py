@@ -1,3 +1,3 @@
-"""Auto Skill — Universal Proactive Skill & Tool Orchestrator for Coding Agents."""
+"""Auto Skill v3.0 — Glass-Box Universal Skill Orchestrator, Zero-Skill Shield & Skill-Forge."""
 
-__version__ = "2.2.0"
+__version__ = "3.0.0"

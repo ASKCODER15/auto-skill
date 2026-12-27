@@ -99,7 +99,10 @@ def _upsert_claude_hook(settings_path: Path, entry_py: Path) -> str:
         inner = entry.get("hooks")
         if isinstance(inner, list):
             for h in inner:
-                if isinstance(h, dict) and "auto_skill.py" in str(h.get("command", "")) or "auto-skill hook" in str(h.get("command", "")):
+                if isinstance(h, dict) and (
+                    "auto_skill.py" in str(h.get("command", ""))
+                    or "auto-skill hook" in str(h.get("command", ""))
+                ):
                     if h.get("command") == hook_cmd:
                         return "unchanged"
                     h["command"] = hook_cmd

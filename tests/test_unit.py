@@ -236,26 +236,30 @@ class AutoSkillUnitTests(unittest.TestCase):
         self.assertEqual(r_stop.stop_after_stage, "plan")
         self.assertEqual([st.stage_id for st in r_stop.stages], ["plan"])
 
-        # 3. Focused edit -> Quick Pass lane (<= 3 stages)
+        # 3. Focused edit -> Lane 1 Quick Pass (max 1 stage, max 1 specialist, no Beginner Shield)
         r_quick = advise("Add dark mode toggle to our website", self.cfg, cwd=self.mock_proj)
         self.assertTrue(r_quick.activated)
         self.assertEqual(r_quick.lane, "Quick Pass")
-        self.assertLessEqual(len(r_quick.stages), 3)
+        self.assertEqual(r_quick.lane_id, 1)
+        self.assertEqual(len(r_quick.stages), 1)
+        self.assertLessEqual(sum(len(s.specialists) for s in r_quick.stages), 1)
+        self.assertEqual(r_quick.shield_added, [])
 
     def test_three_modes_and_all_legacy_profile_aliases(self) -> None:
         from engine.router import resolve_mode_settings
 
         expected_map = {
             "guide": "guide",
+            "ship": "ship",
             "auto": "auto",
-            "deep": "deep",
             "beginner": "guide",
             "creator": "guide",
-            "pro": "guide",
-            "lean": "auto",
+            "pro": "ship",
+            "advanced": "ship",
+            "lean": "ship",
             "autopilot": "auto",
-            "advanced": "deep",
-            "swarm": "deep",
+            "swarm": "auto",
+            "deep": "auto",
         }
         for alias, target_mode in expected_map.items():
             m = resolve_mode_settings(self.cfg, alias)

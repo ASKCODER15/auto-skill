@@ -1,73 +1,77 @@
 {
-  "version": "2.2.0",
+  "version": "3.0.0",
   "modes": {
     "guide": {
       "label": "Guide Mode",
-      "description": "Default collaborative mode — 4-line Glass-Box Receipt, Beginner/Zero-Skill Shield, clear step explanations, and 1-2 Level-Up upgrades.",
+      "description": "Plain-English explanations, Beginner Shield ON, full 4-line Glass-Box Receipt, and 1-2 Level-Up upgrades.",
       "max_skills_per_stage": 2,
       "max_total_core_skills": 7,
       "max_hype_upgrades": 2,
       "include_implicit_stages": true,
+      "include_shield": true,
       "interaction_mode": "guide"
+    },
+    "ship": {
+      "label": "Ship Mode",
+      "description": "Fast, quiet execution — 1-line compact receipt and lean direct specialist pointers.",
+      "max_skills_per_stage": 1,
+      "max_total_core_skills": 5,
+      "max_hype_upgrades": 0,
+      "include_implicit_stages": true,
+      "include_shield": false,
+      "interaction_mode": "ship"
     },
     "auto": {
       "label": "Auto Mode",
-      "description": "Fast hands-off execution — compact receipt, executes stage-by-stage immediately with lean token footprint.",
-      "max_skills_per_stage": 1,
-      "max_total_core_skills": 5,
-      "max_hype_upgrades": 1,
-      "include_implicit_stages": true,
-      "interaction_mode": "auto"
-    },
-    "deep": {
-      "label": "Deep Mode",
-      "description": "Principal Architect & Multi-Agent mode — up to 3 specialists on complex stages + strict Security, Perf & QA gates.",
-      "max_skills_per_stage": 3,
-      "max_total_core_skills": 9,
+      "description": "Full autonomous Specialist Relay + Beginner Shield + proactive 2-lane Level-Up upgrades.",
+      "max_skills_per_stage": 2,
+      "max_total_core_skills": 8,
       "max_hype_upgrades": 2,
       "include_implicit_stages": true,
-      "interaction_mode": "deep"
+      "include_shield": true,
+      "interaction_mode": "auto"
     }
   },
   "mode_aliases": {
-    "guide":     { "mode": "guide", "plain_summaries": false, "swarm_split": false },
+    "guide":     { "mode": "guide", "plain_summaries": true,  "swarm_split": false },
+    "ship":      { "mode": "ship",  "plain_summaries": false, "swarm_split": false },
     "auto":      { "mode": "auto",  "plain_summaries": false, "swarm_split": false },
-    "deep":      { "mode": "deep",  "plain_summaries": false, "swarm_split": false },
     "beginner":  { "mode": "guide", "plain_summaries": true,  "swarm_split": false },
     "creator":   { "mode": "guide", "plain_summaries": false, "swarm_split": false },
-    "pro":       { "mode": "guide", "plain_summaries": false, "swarm_split": false },
-    "advanced":  { "mode": "deep",  "plain_summaries": false, "swarm_split": false },
-    "lean":      { "mode": "auto",  "plain_summaries": false, "swarm_split": false, "include_implicit_stages": false, "max_total_core_skills": 4 },
+    "pro":       { "mode": "ship",  "plain_summaries": false, "swarm_split": false },
+    "advanced":  { "mode": "ship",  "plain_summaries": false, "swarm_split": false, "max_skills_per_stage": 2, "max_total_core_skills": 7 },
+    "lean":      { "mode": "ship",  "plain_summaries": false, "swarm_split": false, "include_implicit_stages": false, "max_total_core_skills": 4 },
     "autopilot": { "mode": "auto",  "plain_summaries": false, "swarm_split": false },
-    "swarm":     { "mode": "deep",  "plain_summaries": false, "swarm_split": true  }
+    "swarm":     { "mode": "auto",  "plain_summaries": false, "swarm_split": true  },
+    "deep":      { "mode": "auto",  "plain_summaries": false, "swarm_split": false, "max_skills_per_stage": 3, "max_total_core_skills": 9 }
   },
   "profiles": {
     "guide": {
-      "description": "Collaborative Guide Mode — Glass-Box Receipt, Beginner/Zero-Skill Shield, and 1-2 Level-Up upgrades",
+      "description": "Collaborative Guide Mode — 4-line Glass-Box Receipt, Beginner/Zero-Skill Shield, plain-English explanations",
       "max_skills_per_stage": 2,
       "max_total_core_skills": 7,
       "max_hype_upgrades": 2,
       "include_implicit_stages": true,
       "interaction_mode": "guide"
     },
-    "auto": {
-      "description": "Fast Auto Mode — compact receipt, silent stage-by-stage execution",
+    "ship": {
+      "description": "Fast Ship Mode — 1-line compact receipt, quiet direct execution",
       "max_skills_per_stage": 1,
       "max_total_core_skills": 5,
-      "max_hype_upgrades": 1,
+      "max_hype_upgrades": 0,
+      "include_implicit_stages": true,
+      "interaction_mode": "ship"
+    },
+    "auto": {
+      "description": "Autonomous Auto Mode — full Specialist Relay + proactive 2-lane Level-Up upgrades",
+      "max_skills_per_stage": 2,
+      "max_total_core_skills": 8,
+      "max_hype_upgrades": 2,
       "include_implicit_stages": true,
       "interaction_mode": "auto"
     },
-    "deep": {
-      "description": "Deep Architect Mode — deeper specialist coverage + strict security/perf/QA gates",
-      "max_skills_per_stage": 3,
-      "max_total_core_skills": 9,
-      "max_hype_upgrades": 2,
-      "include_implicit_stages": true,
-      "interaction_mode": "deep"
-    },
     "beginner": {
-      "description": "Legacy alias for Guide Mode (with plain-English role summaries)",
+      "description": "Silent alias for Guide Mode",
       "max_skills_per_stage": 2,
       "max_total_core_skills": 7,
       "max_hype_upgrades": 2,
@@ -75,7 +79,7 @@
       "interaction_mode": "guide"
     },
     "creator": {
-      "description": "Legacy alias for Guide Mode",
+      "description": "Silent alias for Guide Mode",
       "max_skills_per_stage": 2,
       "max_total_core_skills": 7,
       "max_hype_upgrades": 2,
@@ -83,44 +87,52 @@
       "interaction_mode": "guide"
     },
     "pro": {
-      "description": "Legacy alias for Guide Mode",
-      "max_skills_per_stage": 2,
-      "max_total_core_skills": 7,
-      "max_hype_upgrades": 2,
-      "include_implicit_stages": true,
-      "interaction_mode": "guide"
-    },
-    "advanced": {
-      "description": "Legacy alias for Deep Mode",
-      "max_skills_per_stage": 3,
-      "max_total_core_skills": 9,
-      "max_hype_upgrades": 2,
-      "include_implicit_stages": true,
-      "interaction_mode": "deep"
-    },
-    "lean": {
-      "description": "Legacy alias for Auto Mode (minimal tokens)",
-      "max_skills_per_stage": 1,
-      "max_total_core_skills": 4,
-      "max_hype_upgrades": 1,
-      "include_implicit_stages": false,
-      "interaction_mode": "auto"
-    },
-    "autopilot": {
-      "description": "Legacy alias for Auto Mode",
+      "description": "Silent alias for Ship Mode",
       "max_skills_per_stage": 1,
       "max_total_core_skills": 5,
-      "max_hype_upgrades": 1,
+      "max_hype_upgrades": 0,
       "include_implicit_stages": true,
-      "interaction_mode": "auto"
+      "interaction_mode": "ship"
     },
-    "swarm": {
-      "description": "Legacy alias for Deep Mode (with multi-agent worker stage owners)",
+    "advanced": {
+      "description": "Silent alias for Ship Mode",
+      "max_skills_per_stage": 2,
+      "max_total_core_skills": 7,
+      "max_hype_upgrades": 0,
+      "include_implicit_stages": true,
+      "interaction_mode": "ship"
+    },
+    "lean": {
+      "description": "Silent alias for Ship Mode (minimal tokens)",
+      "max_skills_per_stage": 1,
+      "max_total_core_skills": 4,
+      "max_hype_upgrades": 0,
+      "include_implicit_stages": false,
+      "interaction_mode": "ship"
+    },
+    "autopilot": {
+      "description": "Silent alias for Auto Mode",
       "max_skills_per_stage": 2,
       "max_total_core_skills": 8,
       "max_hype_upgrades": 2,
       "include_implicit_stages": true,
-      "interaction_mode": "deep"
+      "interaction_mode": "auto"
+    },
+    "swarm": {
+      "description": "Silent alias for Auto Mode (with multi-agent worker stage owners)",
+      "max_skills_per_stage": 2,
+      "max_total_core_skills": 8,
+      "max_hype_upgrades": 2,
+      "include_implicit_stages": true,
+      "interaction_mode": "auto"
+    },
+    "deep": {
+      "description": "Silent legacy alias for Auto Mode (deep coverage)",
+      "max_skills_per_stage": 3,
+      "max_total_core_skills": 9,
+      "max_hype_upgrades": 2,
+      "include_implicit_stages": true,
+      "interaction_mode": "auto"
     }
   },
   "market_catalog": [

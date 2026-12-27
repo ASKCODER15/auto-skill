@@ -1,25 +1,37 @@
-"""Hierarchical Specialist Router, Conflict Blocker, SOP Relay & Market Gap Engine.
+"""Auto Skill v3.0 Hierarchical Specialist Router & Lane Orchestrator (`router.py`).
 
-Combines:
-- ScaleMCP (arXiv:2505.06416) FTS5 TDWA field-weighted BM25 retrieval
-- AnyTool (arXiv:2402.04253) hierarchical domain gating & self-reflective fallback
-- MetaGPT (arXiv:2308.00352) stage-bounded SOP Specialist Relay & artifact handoffs
-- Voyager (arXiv:2305.16291) live CLI/tool readiness verification
-- PPP (arXiv:2511.02208) mixed-initiative Hype track & UCB bandit personalization
+Orchestrates:
+1. Ultra-fast `<0.5 ms` Lane 0 precheck (exits before filesystem or SQLite I/O on greetings & read-only questions).
+2. 3 Human Modes (`guide`, `ship`, `auto`) with 100% backwards-compatible silent legacy aliases
+   (`beginner`, `creator` -> `guide`; `pro`, `advanced`, `lean` -> `ship`; `autopilot`, `swarm`, `deep` -> `auto`).
+3. Dual-index SQLite FTS5 retrieval (`porter unicode61` + `trigram` fallback) with weighted
+   Plain-English -> Pro-Jargon expansion.
+4. Strict Negative Term/Domain Anti-Leak Blocklist, Gated Domains (bio/robotics), Brand-Lock, and Conflict Groups.
+5. Lane 1 Quick Pass (max 1 skill, no Beginner Shield) vs Lane 2 Full Studio Relay + Zero-Skill Cold-Start Shield.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import time
 from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .analyzer import IntentAnalysis, analyze_intent
 from .config_loader import AppConfig
-from .db import SkillRegistryDB
 from .env_probe import EnvSnapshot, probe_environment
+from .registry import SkillRegistryDB
+from .shield import (
+    GapRecommendation,
+    RankedSpecialist,
+    RelayStagePlan,
+    SWARM_STAGE_OWNER,
+    build_stages_and_shield,
+    detect_market_gaps,
+)
+from .triage import IntentAnalysis, analyze_intent, fast_lane0_precheck
 
 _GENERIC_SINGLE_WORD_SLUGS = frozenset(
     {
@@ -38,38 +50,51 @@ _ADJACENT_ROLES: dict[str, tuple[str, ...]] = {
     "qa": ("security", "polish", "build"),
 }
 
-_SWARM_STAGE_OWNER: dict[str, str] = {
-    "plan": "Lead Architect + Research Scout",
-    "design": "Lead Architect (Visual & Brand Direction)",
-    "build": "Fast Coder Worker / Lead",
-    "polish": "Craft Specialist + Fast Coder",
-    "security": "Security & Privacy Auditor",
-    "qa": "QA Verification Gate",
+# Built-in fallback mode definitions guaranteeing v3.0 3-Mode contract even on custom configs
+_DEFAULT_V3_MODES: dict[str, dict[str, Any]] = {
+    "guide": {
+        "label": "Guide Mode",
+        "max_skills_per_stage": 2,
+        "max_total_core_skills": 7,
+        "max_hype_upgrades": 2,
+        "include_implicit_stages": True,
+        "include_shield": True,
+        "interaction_mode": "guide",
+    },
+    "ship": {
+        "label": "Ship Mode",
+        "max_skills_per_stage": 1,
+        "max_total_core_skills": 5,
+        "max_hype_upgrades": 0,
+        "include_implicit_stages": True,
+        "include_shield": False,
+        "interaction_mode": "ship",
+    },
+    "auto": {
+        "label": "Auto Mode",
+        "max_skills_per_stage": 2,
+        "max_total_core_skills": 8,
+        "max_hype_upgrades": 2,
+        "include_implicit_stages": True,
+        "include_shield": True,
+        "interaction_mode": "auto",
+    },
 }
 
-
-@dataclass
-class RankedSpecialist:
-    slug: str
-    name: str
-    path: str
-    score: float
-    domains: list[str]
-    roles: list[str]
-    scope: str
-    summary: str
-    missing_tools: list[str] = field(default_factory=list)
-
-
-@dataclass
-class RelayStagePlan:
-    stage_id: str
-    stage_label: str
-    implicit_why: str
-    handoff_contract: str
-    swarm_owner: str
-    specialists: list[RankedSpecialist]
-    builtin_checklist: list[str] = field(default_factory=list)
+_DEFAULT_V3_ALIASES: dict[str, dict[str, Any]] = {
+    "guide":     {"mode": "guide", "plain_summaries": True,  "swarm_split": False},
+    "ship":      {"mode": "ship",  "plain_summaries": False, "swarm_split": False},
+    "auto":      {"mode": "auto",  "plain_summaries": False, "swarm_split": False},
+    # Silent legacy aliases -> 3 Human Modes
+    "beginner":  {"mode": "guide", "plain_summaries": True,  "swarm_split": False},
+    "creator":   {"mode": "guide", "plain_summaries": False, "swarm_split": False},
+    "pro":       {"mode": "ship",  "plain_summaries": False, "swarm_split": False},
+    "advanced":  {"mode": "ship",  "plain_summaries": False, "swarm_split": False, "max_skills_per_stage": 2, "max_total_core_skills": 7},
+    "lean":      {"mode": "ship",  "plain_summaries": False, "swarm_split": False, "include_implicit_stages": False, "max_total_core_skills": 4},
+    "autopilot": {"mode": "auto",  "plain_summaries": False, "swarm_split": False},
+    "swarm":     {"mode": "auto",  "plain_summaries": False, "swarm_split": True},
+    "deep":      {"mode": "auto",  "plain_summaries": False, "swarm_split": False, "max_skills_per_stage": 3, "max_total_core_skills": 9},
+}
 
 
 @dataclass
@@ -82,15 +107,6 @@ class HypeSuggestion:
 
 
 @dataclass
-class GapRecommendation:
-    id: str
-    kind: str
-    title: str
-    why: str
-    install_command: str
-
-
-@dataclass
 class AdviseResult:
     activated: bool
     triage_reason: str
@@ -99,9 +115,11 @@ class AdviseResult:
     mode_label: str
     interaction_mode: str
     lane: str
+    lane_id: int
     stop_after_stage: str
     override_control: str
     zero_skill_fallback: bool
+    zero_skill_tip: str
     plain_summaries: bool
     swarm_split: bool
     elapsed_ms: float
@@ -118,6 +136,8 @@ class AdviseResult:
     stages: list[RelayStagePlan]
     hype_upgrades: list[HypeSuggestion]
     gaps: list[GapRecommendation]
+    negated_terms: list[str] = field(default_factory=list)
+    expanded_terms: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -125,16 +145,28 @@ class AdviseResult:
 
 def resolve_mode_settings(cfg: AppConfig, profile_name: str | None) -> dict[str, Any]:
     raw_key = (profile_name or cfg.user_cfg.get("default_profile") or "guide").lower().strip()
-    aliases: dict[str, Any] = cfg.profiles_cfg.get("mode_aliases", {})
-    modes_map: dict[str, Any] = cfg.profiles_cfg.get("modes", {})
-    profiles_map: dict[str, Any] = cfg.profiles_cfg.get("profiles", {})
+    cfg_aliases: dict[str, Any] = cfg.profiles_cfg.get("mode_aliases", {})
+    cfg_modes: dict[str, Any] = cfg.profiles_cfg.get("modes", {})
 
-    alias_info = aliases.get(raw_key, {"mode": "guide", "plain_summaries": False, "swarm_split": False})
+    alias_info = dict(_DEFAULT_V3_ALIASES.get(raw_key, {"mode": "guide", "plain_summaries": True, "swarm_split": False}))
+    if raw_key in cfg_aliases and cfg.profiles_cfg.get("version", "").startswith("3."):
+        alias_info.update(cfg_aliases[raw_key])
+
     resolved_mode = str(alias_info.get("mode", "guide"))
-    base_mode = dict(modes_map.get(resolved_mode) or profiles_map.get(raw_key) or {})
+    if resolved_mode not in _DEFAULT_V3_MODES:
+        resolved_mode = "guide"
 
-    # Preserve specific legacy overrides (e.g., lean -> max_total_core=4, include_implicit=False)
-    for override_k in ("max_skills_per_stage", "max_total_core_skills", "max_hype_upgrades", "include_implicit_stages"):
+    base_mode = dict(_DEFAULT_V3_MODES[resolved_mode])
+    if resolved_mode in cfg_modes and cfg.profiles_cfg.get("version", "").startswith("3."):
+        base_mode.update(cfg_modes[resolved_mode])
+
+    for override_k in (
+        "max_skills_per_stage",
+        "max_total_core_skills",
+        "max_hype_upgrades",
+        "include_implicit_stages",
+        "include_shield",
+    ):
         if override_k in alias_info:
             base_mode[override_k] = alias_info[override_k]
 
@@ -146,8 +178,9 @@ def resolve_mode_settings(cfg: AppConfig, profile_name: str | None) -> dict[str,
         "max_total_core_skills": int(base_mode.get("max_total_core_skills", 7)),
         "max_hype_upgrades": int(base_mode.get("max_hype_upgrades", 2)),
         "include_implicit_stages": bool(base_mode.get("include_implicit_stages", True)),
+        "include_shield": bool(base_mode.get("include_shield", resolved_mode != "ship")),
         "interaction_mode": str(base_mode.get("interaction_mode", resolved_mode)),
-        "plain_summaries": bool(alias_info.get("plain_summaries", False)),
+        "plain_summaries": bool(alias_info.get("plain_summaries", resolved_mode == "guide")),
         "swarm_split": bool(alias_info.get("swarm_split", False)),
     }
 
@@ -156,13 +189,11 @@ def _append_eval_trace(cfg: AppConfig, res: AdviseResult) -> None:
     if not cfg.user_cfg.get("eval_trace_logging", True):
         return
     try:
-        import json as _json
-        from datetime import datetime, timezone
-
         rec = {
             "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "mode": res.resolved_mode,
             "lane": res.lane,
+            "lane_id": res.lane_id,
             "activated": res.activated,
             "archetype": res.archetype_id,
             "zero_skill": res.zero_skill_fallback,
@@ -172,7 +203,7 @@ def _append_eval_trace(cfg: AppConfig, res: AdviseResult) -> None:
             "skills": [sp.slug for st in res.stages for sp in st.specialists],
         }
         with cfg.eval_traces_path.open("a", encoding="utf-8") as fh:
-            fh.write(_json.dumps(rec, ensure_ascii=False) + "\n")
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
     except Exception:
         pass
 
@@ -196,6 +227,35 @@ def _is_brand_allowed(skill: dict[str, Any], prompt_low: str, env: EnvSnapshot) 
     return (brand in prompt_low) or (brand_spaced in prompt_low)
 
 
+def _is_negated_candidate(skill: dict[str, Any], intent: IntentAnalysis) -> bool:
+    """Anti-Leak Blocklist: reject skills whose primary domain, slug, title, or triggers match negated_terms."""
+    if not intent.negated_domains and not intent.negated_terms:
+        return False
+
+    skill_domains = skill.get("domains", [])
+    neg_domains = set(intent.negated_domains)
+    if skill_domains and skill_domains[0] in neg_domains:
+        return True
+
+    neg_terms = set(intent.negated_terms)
+    if not neg_terms:
+        return False
+
+    slug_tokens = set(re.findall(r"[a-z0-9]+", str(skill.get("slug", "")).lower()))
+    name_tokens = set(re.findall(r"[a-z0-9]+", str(skill.get("name", "")).lower()))
+    if (slug_tokens | name_tokens) & neg_terms:
+        return True
+
+    desc_head = " ".join(str(skill.get("description", "")).lower().split()[:18])
+    desc_tokens = set(re.findall(r"[a-z0-9]+", desc_head))
+    if len(desc_tokens & neg_terms) >= 2:
+        return True
+    if neg_domains and any(d in neg_domains for d in skill_domains) and (desc_tokens & neg_terms):
+        return True
+
+    return False
+
+
 def _score_candidate(
     skill: dict[str, Any],
     max_raw_bm25: float,
@@ -207,7 +267,11 @@ def _score_candidate(
     gated_domains: set[str],
 ) -> tuple[float, list[str]]:
     slug = skill["slug"]
-    prompt_low = intent.prompt.lower()
+    prompt_low = (intent.cleaned_prompt or intent.prompt).lower()
+
+    # 0. Negative Term & Domain Anti-Leak Blocklist
+    if _is_negated_candidate(skill, intent):
+        return -1.0, []
 
     # 1. Brand isolation guardrail
     if not _is_brand_allowed(skill, prompt_low, env):
@@ -216,9 +280,7 @@ def _score_candidate(
     skill_domains: list[str] = skill.get("domains", [])
     active_set = set(intent.active_domains)
 
-    # 2. Strict Hierarchical Domain Gating (AnyTool):
-    # If a skill belongs to ANY gated specialist domain (bio-science / robotics),
-    # block it unless that specific gated domain is active in the user's intent!
+    # 2. Strict Hierarchical Domain Gating (bio-science / robotics)
     skill_gated = [d for d in skill_domains if d in gated_domains]
     if skill_gated and not any(d in active_set for d in skill_gated):
         return -1.0, []
@@ -232,10 +294,9 @@ def _score_candidate(
     elif any(d in active_set for d in skill_domains):
         domain_fit = 0.72
     else:
-        # Heavy off-domain suppression prevents lexical collisions
         domain_fit = 0.05
 
-    # 5. Stage role fit component (MetaGPT SOP stage discipline)
+    # 5. Stage role fit component
     roles = skill.get("roles", [])
     if stage_id in roles:
         role_fit = 1.0
@@ -248,7 +309,7 @@ def _score_candidate(
     else:
         role_fit = 0.12
 
-    # 6. Environment & binary readiness (Voyager)
+    # 6. Environment & CLI binary readiness
     req_tools: list[str] = skill.get("required_tools", [])
     missing_tools = [t for t in req_tools if not env.binaries.get(t, False)]
     tool_fit = 1.0 if not missing_tools else 0.40
@@ -262,10 +323,7 @@ def _score_candidate(
             stack_bonus = 0.12
             break
 
-    # 8. Information-theoretic explicit prompt mention bonus:
-    # Multi-token compound matches ("beat"+"sync", "firestore"+"rules", "kinetic"+"typography")
-    # and specific proper-noun tool slugs ("remotion", "hyperframes", "threejs", "hallmark", "brag")
-    # carry high specificity; generic single English words ("animate", "effects") do not.
+    # 8. Explicit prompt mention bonus (primary positive user words weighted above expanded jargon)
     explicit_bonus = 0.0
     slug_parts = [p for p in slug.split("-") if len(p) >= 3]
     matched_parts = [
@@ -320,62 +378,44 @@ def _score_candidate(
     return round(min(0.99, score), 3), missing_tools
 
 
-def _detect_gaps(
+def _silent_result(
     intent: IntentAnalysis,
-    env: EnvSnapshot,
-    all_slugs: set[str],
-    chosen_missing_tools: set[str],
-    weak_stages: list[str],
-    cfg: AppConfig,
-) -> list[GapRecommendation]:
-    import os as _os
-
-    is_win = _os.name == "nt"
-    gaps: list[GapRecommendation] = []
-    seen_ids: set[str] = set()
-    active_set = set(intent.active_domains)
-
-    for item in cfg.profiles_cfg.get("market_catalog", []):
-        cid = str(item.get("id", ""))
-        kind = str(item.get("kind", "tool"))
-        dom = str(item.get("domain", ""))
-
-        if kind == "tool":
-            binary = str(item.get("binary", ""))
-            need_binary = (
-                binary in chosen_missing_tools
-                or (dom in active_set and not env.binaries.get(binary, False) and binary != "blender")
-                or (binary == "blender" and "blender" in intent.prompt.lower() and not env.binaries.get("blender", False))
-            )
-            if need_binary and cid not in seen_ids:
-                seen_ids.add(cid)
-                cmd = str(item.get("install_windows" if is_win else "install_unix", ""))
-                gaps.append(
-                    GapRecommendation(
-                        id=cid,
-                        kind="missing-tool",
-                        title=str(item.get("title", binary)),
-                        why=str(item.get("why", "")),
-                        install_command=cmd,
-                    )
-                )
-        elif kind == "skill-pack":
-            if dom in active_set or bool(weak_stages):
-                hints = [str(s).lower() for s in item.get("slug_hints", [])]
-                if hints and not any(h in all_slugs for h in hints) and dom in active_set:
-                    if cid not in seen_ids:
-                        seen_ids.add(cid)
-                        gaps.append(
-                            GapRecommendation(
-                                id=cid,
-                                kind="missing-skill-pack",
-                                title=str(item.get("title", cid)),
-                                why=str(item.get("why", "")),
-                                install_command=str(item.get("install_hint", "")),
-                            )
-                        )
-
-    return gaps[:4]
+    mset: dict[str, Any],
+    t0: float,
+    env: EnvSnapshot | None = None,
+) -> AdviseResult:
+    return AdviseResult(
+        activated=False,
+        triage_reason=intent.triage_reason,
+        profile=mset["requested_profile"],
+        resolved_mode=mset["resolved_mode"],
+        mode_label=mset["mode_label"],
+        interaction_mode=mset["interaction_mode"],
+        lane="Silent",
+        lane_id=0,
+        stop_after_stage=intent.stop_after_stage,
+        override_control=intent.override_control,
+        zero_skill_fallback=False,
+        zero_skill_tip="",
+        plain_summaries=mset["plain_summaries"],
+        swarm_split=mset["swarm_split"],
+        elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+        total_files_indexed=0,
+        unique_skills_indexed=0,
+        archetype_id="",
+        archetype_label="",
+        active_domains=[],
+        shield_added=[],
+        detected_stacks=env.project_dna.detected_stacks if env else [],
+        ready_tools=[k for k, v in env.binaries.items() if v] if env else [],
+        missing_tools=[k for k, v in env.binaries.items() if not v] if env else [],
+        taste_locks=[],
+        stages=[],
+        hype_upgrades=[],
+        gaps=[],
+        negated_terms=intent.negated_terms,
+        expanded_terms=intent.expanded_terms,
+    )
 
 
 def advise(
@@ -386,94 +426,82 @@ def advise(
     force_scan: bool = False,
 ) -> AdviseResult:
     t0 = time.perf_counter()
-    target_cwd = (cwd or Path.cwd()).resolve()
-
     mset = resolve_mode_settings(cfg, profile_name)
-    prof_key = mset["requested_profile"]
-    resolved_mode = mset["resolved_mode"]
-    mode_label = mset["mode_label"]
-    max_per_stage = mset["max_skills_per_stage"]
-    max_total_core = mset["max_total_core_skills"]
-    max_hype = mset["max_hype_upgrades"]
-    include_implicit = mset["include_implicit_stages"]
-    interaction_mode = mset["interaction_mode"]
-    plain_summaries = mset["plain_summaries"]
-    swarm_split = mset["swarm_split"]
 
+    # Fast Lane 0 precheck BEFORE any filesystem walk or SQLite connection (<0.5 ms!)
+    fast_silent = fast_lane0_precheck(prompt)
+    if fast_silent is not None:
+        res_fast = _silent_result(fast_silent, mset, t0, env=None)
+        if fast_silent.override_control:
+            _append_eval_trace(cfg, res_fast)
+        return res_fast
+
+    target_cwd = (cwd or Path.cwd()).resolve()
     env = probe_environment(cfg, target_cwd)
-    intent = analyze_intent(prompt, cfg, env.project_dna, include_implicit_stages=include_implicit)
+    intent = analyze_intent(
+        prompt,
+        cfg,
+        env.project_dna,
+        include_implicit_stages=mset["include_implicit_stages"],
+    )
 
     if not intent.should_activate:
-        res_silent = AdviseResult(
-            activated=False,
-            triage_reason=intent.triage_reason,
-            profile=prof_key,
-            resolved_mode=resolved_mode,
-            mode_label=mode_label,
-            interaction_mode=interaction_mode,
-            lane=intent.lane,
-            stop_after_stage=intent.stop_after_stage,
-            override_control=intent.override_control,
-            zero_skill_fallback=False,
-            plain_summaries=plain_summaries,
-            swarm_split=swarm_split,
-            elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 2),
-            total_files_indexed=0,
-            unique_skills_indexed=0,
-            archetype_id="",
-            archetype_label="",
-            active_domains=[],
-            shield_added=[],
-            detected_stacks=env.project_dna.detected_stacks,
-            ready_tools=[k for k, v in env.binaries.items() if v],
-            missing_tools=[k for k, v in env.binaries.items() if not v],
-            taste_locks=[],
-            stages=[],
-            hype_upgrades=[],
-            gaps=[],
-        )
+        res_silent = _silent_result(intent, mset, t0, env=env)
         if intent.override_control:
             _append_eval_trace(cfg, res_silent)
         return res_silent
+
+    # Lane 1 Quick Pass enforces max 1 skill and 0 hype upgrades
+    is_lane1 = intent.lane_id == 1
+    max_per_stage = 1 if is_lane1 else mset["max_skills_per_stage"]
+    max_total_core = 1 if is_lane1 else mset["max_total_core_skills"]
+    max_hype = 0 if is_lane1 else mset["max_hype_upgrades"]
 
     db = SkillRegistryDB(cfg)
     try:
         sync_stats = db.sync(target_cwd, force=force_scan)
         feedback_weights = db.get_feedback_weights()
-        all_skills_list = db.get_all_skills()
-        all_slugs = {s["slug"] for s in all_skills_list}
 
-        taxonomy = cfg.taxonomy_cfg
-        stage_labels: dict[str, str] = taxonomy.get("stage_labels", {})
-        stage_handoffs: dict[str, str] = taxonomy.get("stage_handoffs", {})
-        gated_domains = set(taxonomy.get("gated_domains", []))
+        gated_domains = set(cfg.taxonomy_cfg.get("gated_domains", []))
         conflict_group_of = _build_conflict_index(cfg.conflicts_cfg)
 
         used_slugs: set[str] = set()
         locked_conflict_groups: set[str] = set()
         chosen_missing_tools: set[str] = set()
-        weak_stages: list[str] = []
-        built_stages: list[RelayStagePlan] = []
 
         stack_hint_str = " ".join(env.project_dna.detected_stacks)
         if intent.is_redesign:
             stack_hint_str += " redesign existing projects"
 
-        # Pre-score candidates for all stages first so Pass 1 guarantees 1 primary specialist
-        # per active stage (never starving Security or QA!), and Pass 2 adds a 2nd companion
-        # to the highest-impact stages within max_total_core.
-        stage_scored_Lists: dict[str, list[tuple[float, dict[str, Any], list[str]]]] = {}
+        positive_prompt = intent.cleaned_prompt or intent.prompt
+        stage_scored_lists: dict[str, list[tuple[float, dict[str, Any], list[str]]]] = {}
+
+        # Batch all stage + hype FTS5 queries into 1 single `skills WHERE slug IN (...)` join!
+        batch_specs: list[tuple[str, str, list[str] | None, int, bool]] = []
+        stage_queries_map: dict[str, str] = {}
         for stage_id, st_spec in intent.stage_plan.items():
             if intent.is_redesign and stage_id == "design":
                 stage_q = f"{st_spec['query']} redesign existing projects"
             else:
                 stage_q = st_spec["query"]
+            stage_queries_map[stage_id] = stage_q
+            combined_query = f"{positive_prompt} {stage_q} {stack_hint_str}".strip()
+            stage_exp = intent.expanded_terms if (is_lane1 or stage_id in ("design", "build")) else None
+            batch_specs.append(
+                (f"stg:{stage_id}", combined_query, stage_exp, (18 if is_lane1 else 28), True)
+            )
 
-            combined_query = f"{intent.prompt} {stage_q} {stack_hint_str}".strip()
-            candidates = db.search_fts_tdwa(combined_query, limit=40)
+        if max_hype > 0:
+            for idx_h, hq in enumerate(intent.hype_queries[: max_hype + 1]):
+                batch_specs.append((f"hype:{idx_h}", hq["query"], None, 15, False))
 
-            if len(candidates) < 6 and stage_q:
-                extra = db.search_fts_tdwa(stage_q, limit=25)
+        batch_results = db.search_fts_batch(batch_specs)
+
+        for stage_id in intent.stage_plan:
+            candidates = list(batch_results.get(f"stg:{stage_id}", []))
+            stage_q = stage_queries_map[stage_id]
+            if len(candidates) < 3 and sync_stats.unique_skills > 12 and stage_q and not is_lane1:
+                extra = db.search_fts_tdwa(stage_q, limit=20, allow_trigram_fallback=False)
                 seen_c = {c["slug"] for c in candidates}
                 for e in extra:
                     if e["slug"] not in seen_c:
@@ -495,7 +523,7 @@ def advise(
                 if sc >= 0.36:
                     scored.append((sc, cand, miss))
             scored.sort(key=lambda item: item[0], reverse=True)
-            stage_scored_Lists[stage_id] = scored
+            stage_scored_lists[stage_id] = scored
 
         stage_picks_map: dict[str, list[RankedSpecialist]] = {
             sid: [] for sid in intent.stage_plan
@@ -506,7 +534,7 @@ def advise(
                 return False
             if len(stage_picks_map[sid]) >= max_per_stage:
                 return False
-            for sc, cand, miss in stage_scored_Lists.get(sid, []):
+            for sc, cand, miss in stage_scored_lists.get(sid, []):
                 c_slug = cand["slug"]
                 if c_slug in used_slugs:
                     continue
@@ -538,134 +566,94 @@ def advise(
                 return True
             return False
 
-        # Pass 1: Guarantee 1 primary specialist for every stage in the SOP blueprint
+        # Pass 1: Primary specialist per active stage
         for stage_id in intent.stage_plan:
             _try_pick_one(stage_id)
 
-        # Pass 2: Top up core craft stages (design -> build -> polish -> plan -> qa) with a 2nd companion
-        if max_per_stage >= 2:
-            priority_topup_order = ["design", "build", "polish", "plan", "qa", "security"]
-            for stage_id in priority_topup_order:
+        # Pass 2: Companion specialist on craft stages (Lane 2 only)
+        if not is_lane1 and max_per_stage >= 2:
+            for stage_id in ("design", "build", "polish", "plan", "qa", "security"):
                 if stage_id in intent.stage_plan and len(used_slugs) < max_total_core:
                     _try_pick_one(stage_id)
 
-        # Zero-Skill Shield: if a stage has 0 matching local skills (e.g., brand-new user with 0 skills),
-        # populate curated built-in stage checklists from config/builtin_playbooks.json so Auto Skill
-        # delivers immediate Day-0 studio value instead of an empty relay!
-        playbooks_arch = cfg.playbooks_cfg.get("archetypes", {})
-        pb_spec = playbooks_arch.get(intent.archetype_id) or playbooks_arch.get("general", {})
-        pb_stages = pb_spec.get("stages", {})
-        pb_general_stages = playbooks_arch.get("general", {}).get("stages", {})
-        stage_shield_tags = cfg.playbooks_cfg.get("stage_shield_tags", {})
+        built_stages, shield_tags, zero_skill_fallback, weak_stages, zero_skill_tip = (
+            build_stages_and_shield(
+                intent=intent,
+                stage_picks_map=stage_picks_map,
+                cfg=cfg,
+                include_shield=mset["include_shield"],
+            )
+        )
 
-        local_picks_total = 0
-        for stage_id, st_spec in intent.stage_plan.items():
-            picks = stage_picks_map[stage_id]
-            local_picks_total += len(picks)
-            if picks:
-                built_stages.append(
-                    RelayStagePlan(
-                        stage_id=stage_id,
-                        stage_label=stage_labels.get(stage_id, stage_id.upper()),
-                        implicit_why=st_spec.get("implicit_why", ""),
-                        handoff_contract=stage_handoffs.get(stage_id, "Verified stage artifact"),
-                        swarm_owner=_SWARM_STAGE_OWNER.get(stage_id, "Lead Architect"),
-                        specialists=picks,
-                        builtin_checklist=[],
-                    )
-                )
-            else:
-                weak_stages.append(stage_id)
-                fallback_rules = list(
-                    pb_stages.get(stage_id) or pb_general_stages.get(stage_id) or []
-                )
-                if not fallback_rules and st_spec.get("implicit_why"):
-                    fallback_rules = [st_spec["implicit_why"]]
-                built_stages.append(
-                    RelayStagePlan(
-                        stage_id=stage_id,
-                        stage_label=stage_labels.get(stage_id, stage_id.upper()),
-                        implicit_why=st_spec.get("implicit_why", ""),
-                        handoff_contract=stage_handoffs.get(stage_id, "Verified stage artifact"),
-                        swarm_owner=_SWARM_STAGE_OWNER.get(stage_id, "Lead Architect"),
-                        specialists=[],
-                        builtin_checklist=fallback_rules[:2],
-                    )
-                )
-
-        zero_skill_fallback = local_picks_total == 0
-        shield_tags: list[str] = list(pb_spec.get("shield_tags", []))
-        if not shield_tags:
-            shield_tags = [
-                str(stage_shield_tags.get(st.stage_id, st.stage_id.title()))
-                for st in built_stages
-            ]
-        shield_tags = shield_tags[:4]
-
-        # Build 1-2 Proactive "Hype / Surprise" Level-Up Upgrades
+        # Proactive Level-Up ("Hype") Upgrades (Lane 2 & non-Ship mode)
         hype_list: list[HypeSuggestion] = []
-        for hq in intent.hype_queries:
-            if len(hype_list) >= max_hype:
-                break
-            hcands = db.search_fts_tdwa(hq["query"], limit=15)
-            max_hb = max((c.get("raw_bm25", 0.0) for c in hcands), default=1.0)
-            best_h: tuple[float, dict[str, Any]] | None = None
-            for hc in hcands:
-                hs = hc["slug"]
-                if hs in used_slugs:
-                    continue
-                grp = conflict_group_of.get(hs)
-                if grp and grp in locked_conflict_groups:
-                    continue
-                sc, miss = _score_candidate(
-                    hc,
-                    max_hb,
-                    "polish",
-                    intent,
-                    env,
-                    feedback_weights,
-                    cfg.conflicts_cfg,
-                    gated_domains,
-                )
-                if sc >= 0.40 and not miss:
-                    if best_h is None or sc > best_h[0]:
-                        best_h = (sc, hc)
-            if best_h is not None:
-                sc, winner_h = best_h
-                used_slugs.add(winner_h["slug"])
-                hype_list.append(
-                    HypeSuggestion(
-                        slug=winner_h["slug"],
-                        name=winner_h["name"],
-                        path=winner_h["path"],
-                        score=sc,
-                        pitch=hq["pitch"],
+        if max_hype > 0:
+            for idx_h, hq in enumerate(intent.hype_queries[: max_hype + 1]):
+                if len(hype_list) >= max_hype:
+                    break
+                hcands = batch_results.get(f"hype:{idx_h}", [])
+                max_hb = max((c.get("raw_bm25", 0.0) for c in hcands), default=1.0)
+                best_h: tuple[float, dict[str, Any]] | None = None
+                for hc in hcands:
+                    hs = hc["slug"]
+                    if hs in used_slugs:
+                        continue
+                    grp = conflict_group_of.get(hs)
+                    if grp and grp in locked_conflict_groups:
+                        continue
+                    sc, miss = _score_candidate(
+                        hc,
+                        max_hb,
+                        "polish",
+                        intent,
+                        env,
+                        feedback_weights,
+                        cfg.conflicts_cfg,
+                        gated_domains,
                     )
-                )
+                    if sc >= 0.40 and not miss:
+                        if best_h is None or sc > best_h[0]:
+                            best_h = (sc, hc)
+                if best_h is not None:
+                    sc, winner_h = best_h
+                    used_slugs.add(winner_h["slug"])
+                    hype_list.append(
+                        HypeSuggestion(
+                            slug=winner_h["slug"],
+                            name=winner_h["name"],
+                            path=winner_h["path"],
+                            score=sc,
+                            pitch=hq["pitch"],
+                        )
+                    )
 
-        # Attach Taste & Brand Memory only when task involves creative/UI/video/story domains
-        creative_overlap = bool(
+        creative_overlap = (not is_lane1) and bool(
             set(intent.active_domains)
             & {"design-ui", "typography", "video-motion", "storytelling", "3d-game"}
         )
         taste_locks = env.taste_files if creative_overlap else []
 
-        gaps = _detect_gaps(intent, env, all_slugs, chosen_missing_tools, weak_stages, cfg)
+        all_slugs = set() if is_lane1 else db.get_all_slugs()
+        gaps = detect_market_gaps(
+            intent, env, all_slugs, chosen_missing_tools, weak_stages, cfg
+        )
         total_raw = db.total_raw_files() or sync_stats.total_files_found
 
         res = AdviseResult(
             activated=True,
             triage_reason=intent.triage_reason,
-            profile=prof_key,
-            resolved_mode=resolved_mode,
-            mode_label=mode_label,
-            interaction_mode=interaction_mode,
+            profile=mset["requested_profile"],
+            resolved_mode=mset["resolved_mode"],
+            mode_label=mset["mode_label"],
+            interaction_mode=mset["interaction_mode"],
             lane=intent.lane,
+            lane_id=intent.lane_id,
             stop_after_stage=intent.stop_after_stage,
             override_control=intent.override_control,
             zero_skill_fallback=zero_skill_fallback,
-            plain_summaries=plain_summaries,
-            swarm_split=swarm_split,
+            zero_skill_tip=zero_skill_tip,
+            plain_summaries=mset["plain_summaries"],
+            swarm_split=mset["swarm_split"],
             elapsed_ms=round((time.perf_counter() - t0) * 1000.0, 2),
             total_files_indexed=total_raw,
             unique_skills_indexed=sync_stats.unique_skills,
@@ -680,6 +668,8 @@ def advise(
             stages=built_stages,
             hype_upgrades=hype_list,
             gaps=gaps,
+            negated_terms=intent.negated_terms,
+            expanded_terms=intent.expanded_terms,
         )
         _append_eval_trace(cfg, res)
         return res

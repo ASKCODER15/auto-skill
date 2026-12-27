@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from .config_loader import AppConfig
-from .db import SkillRegistryDB
+from .registry import SkillRegistryDB
 from .scanner import normalize_slug, parse_frontmatter_and_body
 
 _STRICT_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")

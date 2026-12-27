@@ -39,7 +39,7 @@ Modern creators, engineers, designers, video editors, students, and non-coders a
 
 When you type *"edit this raw clip into a fire Instagram reel"* or *"build a booking website for my gym"*, a regular coding agent does the literal bare minimum—while your best specialist skills sit untouched on disk (or a brand-new user with **0 skills** gets generic AI slop with zero security or QA).
 
-**Auto Skill (`v2.2.0`)** fixes this at the root—like a sharp senior director sitting right beside your AI agent:
+**Auto Skill (`v3.0.0`)** fixes this at the root—like a sharp senior director sitting right beside your AI agent:
 
 - **4-Line Glass-Box Receipt + Real Brake Pedals:** Always shows *what* fired, *why*, and lets you steer in one phrase (`"skip shield"` for instant 0-token raw mode, or `"stop after Plan"` to pause for review).
 - **Zero-Skill Shield (Day-0 Magic):** Even with **`0` local skills installed**, Auto Skill delivers curated built-in senior SOP checklists across 9 fields on Day 1—never a blank screen.

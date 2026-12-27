@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" width="1200" height="250" role="img" aria-label="Auto Skill v3.0 4-Stage Backend Architecture">
+  <rect width="1200" height="250" rx="22" fill="#F4F1EA" stroke="#E2DDD2" stroke-width="1.5"/>
+
+  <!-- Card 1: Preprocess -->
+  <g transform="translate(28, 26)">
+    <rect width="268" height="198" rx="18" fill="#FFFFFF" stroke="#E4DFD5"/>
+    <rect x="20" y="20" width="76" height="24" rx="12" fill="#2D6A4F" fill-opacity="0.12"/>
+    <text x="58" y="36" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#2D6A4F">STAGE 1</text>
+    <text x="20" y="76" font-family="Inter, Segoe UI, sans-serif" font-size="17" font-weight="700" fill="#18181B">preprocess.py</text>
+    <text x="20" y="102" font-family="Inter, Segoe UI, sans-serif" font-size="12.5" fill="#64646C">Negation clause scrubber</text>
+    <text x="20" y="120" font-family="Inter, Segoe UI, sans-serif" font-size="12.5" fill="#64646C">+ 268-phrase plain-English</text>
+    <text x="20" y="138" font-family="Inter, Segoe UI, sans-serif" font-size="12.5" fill="#64646C">to pro-jargon expander.</text>
+    <text x="20" y="176" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#2D6A4F">&lt; 0.3 ms · 0 deps</text>
+  </g>
+
+  <!-- Arrow 1 -->
+  <path d="M 300 125 L 314 125" stroke="#B8B2A5" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Card 2: Triage -->
+  <g transform="translate(318, 26)">
+    <rect width="268" height="198" rx="18" fill="#FFFFFF" stroke="#E4DFD5"/>
+    <rect x="20" y="20" width="76" height="24" rx="12" fill="#B45309" fill-opacity="0.12"/>
+    <text x="58" y="36" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#B45309">STAGE 2</text>
+    <text x="20" y="76" font-family="Inter, Segoe UI, sans-serif" font-size="17" font-weight="700" fill="#18181B">triage.py</text>
+    <text x="20" y="102" font-family="Inter, Segoe UI, sans-serif" font-size="12.5" fill="#64646C">3-Lane Gate: Silent (0 tok),</text>
+    <text x="20" y="120" font-family="Inter, Segoe UI, sans-serif" font-size="12.5" fill="#64646C">Quick Pass (1 skill), or</text>
+    <text x="20" y="138" font-family="Inter, Segoe UI, sans-serif" font-size="12.5" fill="#64646C">Full Studio Relay + Guard.</text>
+    <text x="20" y="176" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#B45309">Lane 0: 0 disk I/O</text>
+  </g>
+
+  <!-- Arrow 2 -->
+  <path d="M 590 125 L 604 125" stroke="#B8B2A5" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Card 3: Registry -->
+  <g transform="translate(608, 26)">
+    <rect width="268" height="198" rx="18" fill="#FFFFFF" stroke="#E4DFD5"/>
+    <rect x="20" y="20" width="76" height="24" rx="12" fill="#1D4ED8" fill-opacity="0.11"/>
+    <text x="58" y="36" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#1D4ED8">STAGE 3</text>
+    <text x="20" y="76" font-family="Inter, Segoe UI, sans-serif" font-size="17" font-weight="700" fill="#18181B">registry.py</text>
+    <text x="20" y="102" font-family="Inter, Segoe UI, sans-serif" font-size="12.5" fill="#64646C">Hardened WAL SQLite with</text>
+    <text x="20" y="120" font-family="Inter, Segoe UI, sans-serif" font-size="12.5" fill="#64646C">Porter Unicode61 FTS5 +</text>
+    <text x="20" y="138" font-family="Inter, Segoe UI, sans-serif" font-size="12.5" fill="#64646C">Trigram typo fallback.</text>
+    <text x="20" y="176" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#1D4ED8">Batched BM25 · Safe WAL</text>
+  </g>
+
+  <!-- Arrow 3 -->
+  <path d="M 880 125 L 894 125" stroke="#B8B2A5" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Card 4: Shield & Receipt -->
+  <g transform="translate(898, 26)">
+    <rect width="274" height="198" rx="18" fill="#181A1D" stroke="#2A2E35"/>
+    <rect x="20" y="20" width="94" height="24" rx="12" fill="#52B788" fill-opacity="0.18"/>
+    <text x="67" y="36" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#52B788">STAGE 4</text>
+    <text x="20" y="76" font-family="Inter, Segoe UI, sans-serif" font-size="17" font-weight="700" fill="#F4F4F5">shield + receipt</text>
+    <text x="20" y="102" font-family="Inter, Segoe UI, sans-serif" font-size="12.5" fill="#9A9CA5">Zero-Skill Cold-Start Shield,</text>
+    <text x="20" y="120" font-family="Inter, Segoe UI, sans-serif" font-size="12.5" fill="#9A9CA5">anti-leak blocklist, and</text>
+    <text x="20" y="138" font-family="Inter, Segoe UI, sans-serif" font-size="12.5" fill="#9A9CA5">mode-aware Glass-Box UX.</text>
+    <rect x="20" y="168" width="234" height="6" rx="3" fill="#2A2E35"/>
+    <rect x="20" y="168" width="186" height="6" rx="3" fill="#52B788">
+      <animate attributeName="width" values="120;234;186;120" dur="5.5s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>

@@ -49,7 +49,7 @@ Modern builders install dozens (or hundreds) of `SKILL.md` packages — and then
 
 <img src="assets/autoskill-pipeline.svg" alt="Auto Skill v3.0 4-Stage Modular Backend Pipeline" width="100%" />
 
-Deep dives: [ARCHITECTURE.md](./ARCHITECTURE.md) · [RESEARCH_FOUNDATION.md](./RESEARCH_FOUNDATION.md) *(grounded in `RAG-MCP`, `ScaleMCP`, `AnyTool`, `MetaGPT`, `Voyager`, `Proactive Agent`, and `PPP`)*.
+Deep dives: [ARCHITECTURE.md](./ARCHITECTURE.md) · [RESEARCH_FOUNDATION.md](./RESEARCH_FOUNDATION.md) *(grounded in `RAG-MCP`, `ScaleMCP`, `AnyTool`, `MetaGPT`, `Voyager`, `Proactive Agent`, `PPP`, plus 2026 upgrades: `AutoSkill`, `CoEvoSkills`, `SkillOS`, `Skillsvote`, `SkillDAG`, and `SkillsBench`)*.
 
 ---
 
@@ -108,6 +108,17 @@ auto-skill gaps "3d web game with shaders and sound design"
 
 # Run the local Golden-Eval Flywheel (P50/P95 latency + Day-0 Shield health)
 auto-skill eval
+
+# 2026 Self-Evolving Skill OS commands (zero-daemon, human-in-the-loop)
+# Hybrid meaning-search (works zero-dep; auto-upgrades with `pip install fastembed`)
+auto-skill search "make my app look less cheap"
+
+# SkillOS / Skillsvote read-only lifecycle audit (duplicates, >500-line SKILL.md, weak triggers)
+auto-skill audit
+
+# AutoSkill / CoEvoSkills lesson capture & proposed SKILL.md + verifier checklists
+auto-skill learn "Verify zero VO overlap before export" --domain sound-audio --skill audio-mixing
+auto-skill distill
 ```
 
 ---

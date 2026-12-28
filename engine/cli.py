@@ -237,6 +237,102 @@ def _cmd_inspect(args: argparse.Namespace, cfg: AppConfig) -> int:
     return 0
 
 
+def _load_all_canonical_skills(cfg: AppConfig) -> list[dict]:
+    db = SkillRegistryDB(cfg)
+    try:
+        db.sync()
+        rows = db.conn.execute(
+            "SELECT slug, name, description, primary_domain AS domain, triggers_text AS triggers, path "
+            "FROM skills"
+        ).fetchall()
+        return [dict(r) for r in rows]
+    except Exception:
+        rows = db.conn.execute("SELECT * FROM skills").fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d.setdefault("domain", d.get("primary_domain", ""))
+            d.setdefault("triggers", d.get("triggers_text", ""))
+            out.append(d)
+        return out
+    finally:
+        db.close()
+
+
+def _cmd_search(args: argparse.Namespace, cfg: AppConfig) -> int:
+    from engine.semantic import hybrid_search
+
+    skills = _load_all_canonical_skills(cfg)
+    results, engine_label = hybrid_search(
+        args.query, skills, top_k=args.top_k, use_neural=not args.no_neural
+    )
+    if args.format == "json":
+        print(json.dumps({"query": args.query, "engine": engine_label, "results": results}, indent=2, ensure_ascii=False))
+        return 0
+    print(f"[AUTO-SKILL v3.1 SEARCH] engine={engine_label} | query=\"{args.query}\"")
+    if not results:
+        print("No matching skills found.")
+        return 0
+    for i, r in enumerate(results, 1):
+        print(f"  {i}. {r['slug']}  (score={r['score']:.3f}, domain={r['domain'] or 'general'})")
+        if r["description"]:
+            print(f"     {r['description']}")
+    return 0
+
+
+def _cmd_audit(args: argparse.Namespace, cfg: AppConfig) -> int:
+    from engine.lifecycle import audit_skill_lifecycle
+
+    skills = _load_all_canonical_skills(cfg)
+    rep = audit_skill_lifecycle(skills, dup_threshold=args.dup_threshold, max_lines=args.max_lines)
+    if args.format == "json":
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0
+    sm = rep["summary"]
+    print(f"[AUTO-SKILL v3.1 LIFECYCLE AUDIT] checked={rep['total_checked']} skills (read-only)")
+    print(f"  Near-duplicate pairs : {sm['duplicate_pairs']}")
+    print(f"  Oversized (> {sm['max_lines_budget']} lines): {sm['oversized_count']}")
+    print(f"  Weak descriptions    : {sm['weak_trigger_count']}")
+    if rep["near_duplicates"]:
+        print("\nTop Merge Candidates:")
+        for d in rep["near_duplicates"][:8]:
+            print(f"  - {d['a']}  <->  {d['b']}  (sim={d['similarity']})")
+    if rep["oversized_skills"]:
+        print("\nTop Oversized SKILL.md (split into /references/):")
+        for o in rep["oversized_skills"][:8]:
+            print(f"  - {o['slug']}  ({o['lines']} lines)")
+    return 0
+
+
+def _cmd_learn(args: argparse.Namespace, cfg: AppConfig) -> int:
+    from engine.distill import record_lesson
+
+    entry = record_lesson(
+        args.lesson,
+        domain=args.domain,
+        skill_slug=args.skill,
+        kind=args.kind,
+    )
+    print(json.dumps({"ok": True, **entry}, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_distill(args: argparse.Namespace, cfg: AppConfig) -> int:
+    from engine.distill import distill_proposals
+
+    rep = distill_proposals(domain=args.domain)
+    if args.format == "json":
+        print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0
+    print(f"[AUTO-SKILL v3.1 DISTILL] lessons={rep['total_lessons']} | proposals={rep['group_count']} (review before applying)")
+    for p in rep["proposals"]:
+        print(f"\n### Target: {p['target']} ({p['lesson_count']} rule(s))")
+        print(p["proposed_rules_md"])
+        print("Surrogate checks (CoEvoSkills):")
+        print(p["surrogate_checks_md"])
+    return 0
+
+
 def _cmd_feedback(args: argparse.Namespace, cfg: AppConfig) -> int:
     db = SkillRegistryDB(cfg)
     try:
@@ -456,6 +552,27 @@ def build_parser() -> argparse.ArgumentParser:
     p_ins = sub.add_parser("inspect", help="Inspect canonical metadata & locations for a skill")
     p_ins.add_argument("slug", help="Canonical skill slug")
 
+    p_srch = sub.add_parser("search", help="Hybrid meaning-search over all skills (zero-daemon + optional fastembed)")
+    p_srch.add_argument("query", help="Plain-English query (e.g. 'make my app look less cheap')")
+    p_srch.add_argument("--top-k", type=int, default=8, dest="top_k")
+    p_srch.add_argument("--no-neural", action="store_true", dest="no_neural")
+    p_srch.add_argument("--format", default="md", choices=["md", "json"])
+
+    p_aud = sub.add_parser("audit", help="SkillOS lifecycle report card (duplicates, >500-line SKILL.md, weak triggers)")
+    p_aud.add_argument("--dup-threshold", type=float, default=0.72, dest="dup_threshold")
+    p_aud.add_argument("--max-lines", type=int, default=500, dest="max_lines")
+    p_aud.add_argument("--format", default="md", choices=["md", "json"])
+
+    p_lrn = sub.add_parser("learn", help="Record a real correction or win into ~/.auto-skill/lessons.jsonl")
+    p_lrn.add_argument("lesson", help="Concise 1-2 line rule/lesson to remember")
+    p_lrn.add_argument("--domain", default="general")
+    p_lrn.add_argument("--skill", default="")
+    p_lrn.add_argument("--kind", default="correction", choices=["correction", "preference", "win"])
+
+    p_dst = sub.add_parser("distill", help="Generate human-approved SKILL.md rule updates & verifier checklists")
+    p_dst.add_argument("--domain", default=None)
+    p_dst.add_argument("--format", default="md", choices=["md", "json"])
+
     p_fb = sub.add_parser("feedback", help="Record win/loss feedback for UCB bandit ranking")
     p_fb.add_argument("slug", help="Canonical skill slug")
     grp = p_fb.add_mutually_exclusive_group()
@@ -491,6 +608,10 @@ def main(argv: list[str] | None = None) -> int:
         "doctor": _cmd_doctor,
         "gaps": _cmd_gaps,
         "inspect": _cmd_inspect,
+        "search": _cmd_search,
+        "audit": _cmd_audit,
+        "learn": _cmd_learn,
+        "distill": _cmd_distill,
         "feedback": _cmd_feedback,
         "config": _cmd_config,
     }

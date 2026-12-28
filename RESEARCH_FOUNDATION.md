@@ -74,3 +74,13 @@ Auto Skill's production architecture translates **seven peer-reviewed / arXiv re
   - **Triage Gate (`analyzer.py`):** Zero-token silence on greetings, quick factual questions, git status checks, or single-line typo fixes.
   - **Beginner Shield (Implicit Requirement Templates):** Automatically expands underspecified prompts from non-coders/creators to include hidden craft & safety gates (`Security`, `UI/UX`, `Typography`, `Storytelling`, `Sound/-14 LUFS`, `QA`).
   - **2-Lane Mixed-Initiative Output:** Separates **Core Specialist Relay** (essential steps) from **1–2 Hype / Surprise Level-Up Upgrades** (proactive creative options) + injects personal taste memory (`DESIGN_TASTE.md`) + updates ranking via **Laplace-smoothed UCB Bandit Feedback** (`auto-skill feedback`).
+
+---
+
+## 7. v3.1 Self-Evolving Skill OS Upgrades (2026 Research)
+
+- **AutoSkill (`arXiv:2603.01145`, Mar 2026)** — *Experience-Driven Lifelong Learning via Skill Self-Evolution* -> Implemented in `engine/distill.py` (`auto-skill learn` / `auto-skill distill`, storing lessons in `~/.auto-skill/lessons.jsonl` and proposing human-approved rule updates).
+- **CoEvoSkills / EvoSkill (`arXiv:2604.01687`, COLM 2026)** — *Co-Evolutionary Verification* -> `distill.py` generates paired surrogate pass/fail checklists alongside every proposed skill rule update.
+- **SkillOS (`arXiv:2605.06614`, May 2026) & Skillsvote (`arXiv:2605.18401`, May 2026)** — *Skill Lifecycle Governance* -> Implemented in `engine/lifecycle.py` (`auto-skill audit`) to flag near-duplicate pairs, oversized `>500`-line `SKILL.md` files (Anthropic Progressive Disclosure spec), and weak trigger descriptions.
+- **SkillDAG (`arXiv:2606.03056`, Jun 2026) & SkillsBench (`arXiv:2602.12670`, Feb 2026)** — Typed input/output skill chaining roadmap & with-skill vs. without-skill quality benchmarking.
+- **Hybrid Meaning-Search (`engine/semantic.py`, `auto-skill search`)** — Zero-daemon concept-expanded lexical + char n-gram cosine similarity out-of-the-box, with automatic optional upgrade to local ONNX neural embeddings (`fastembed`, `BAAI/bge-small-en-v1.5`) when installed.

@@ -44,7 +44,7 @@
       "synonyms": ["look and feel", "beautiful", "modern website", "clean ui", "premium look", "saas design", "graphic design"]
     },
     "3d-game": {
-      "keywords": ["3d", "threejs", "three.js", "webgl", "webgl2", "r3f", "react-three-fiber", "shader", "glsl", "blender", "cad", "mesh", "gltf", "glb", "fly-over", "flyover", "game", "gameplay", "unity", "canvas", "p5", "p5.js", "procedural", "particles", "physics", "sprite", "walk cycle", "parallax"],
+      "keywords": ["3d", "threejs", "three.js", "webgl", "webgl2", "r3f", "react-three-fiber", "shader", "glsl", "blender", "cad", "mesh", "gltf", "glb", "fly-over", "flyover", "game", "gameplay", "unity", "canvas", "p5", "p5.js", "procedural", "particles", "physics", "sprite", "walk cycle", "parallax", "low-poly", "turntable", "3d model", "sculpt", "rig", "desk lamp"],
       "synonyms": ["3d site", "interactive 3d", "browser game", "2d game", "character animation"]
     },
     "data-productivity": {
@@ -52,7 +52,7 @@
       "synonyms": ["analyze data", "build a tracker", "weekly report", "organize notes", "business dashboard"]
     },
     "engineering": {
-      "keywords": ["code", "coding", "app", "application", "website", "web app", "frontend", "backend", "fullstack", "api", "rest", "graphql", "react", "nextjs", "next.js", "vue", "svelte", "flutter", "dart", "python", "typescript", "javascript", "node", "go", "rust", "cloudflare", "worker", "workers", "durable object", "database", "sqlite", "postgres", "mongodb", "firebase", "supabase", "netlify", "vercel", "cli", "sdk", "git", "refactor", "booking", "ecommerce", "saas"],
+      "keywords": ["code", "coding", "app", "application", "website", "web app", "frontend", "backend", "fullstack", "api", "rest", "graphql", "react", "nextjs", "next.js", "vue", "svelte", "flutter", "dart", "python", "typescript", "javascript", "node", "go", "rust", "cloudflare", "worker", "workers", "durable object", "database", "sqlite", "postgres", "postgresql", "mongodb", "firebase", "supabase", "netlify", "vercel", "cli", "sdk", "git", "refactor", "booking", "ecommerce", "saas"],
       "synonyms": ["build me a", "create an app", "make a site", "platform", "portal", "software"]
     },
     "security": {
@@ -74,6 +74,10 @@
     "robotics": {
       "keywords": ["mujoco", "mjcf", "robot", "robotics", "gripper", "servo", "sim2real", "kinematics", "urdf", "charuco", "fr3", "so101", "xlerobot", "locomotion", "teleop", "visual servoing"],
       "synonyms": []
+    },
+    "photo-image": {
+      "keywords": ["photo", "portrait", "retouch", "retouching", "photorealistic", "product photo", "hero image", "generate image", "image generation", "text to image", "thumbnail", "youtube thumbnail", "cover art", "poster", "headshot", "upscale", "remove background", "flux", "nano banana", "bfl", "canva", "image", "film color grading"],
+      "synonyms": ["retouch my", "generate a photorealistic", "product hero image", "high-ctr thumbnail", "cover image", "still image"]
     }
   },
   "role_indicators": {
@@ -133,7 +137,7 @@
     },
     "web_app_saas": {
       "label": "Full-Stack Web / SaaS / Landing Page Studio Pipeline (Beginner Shield)",
-      "triggers": ["website", "web app", "landing page", "saas", "portfolio", "booking", "store", "e-commerce", "ecommerce", "portal", "page for my", "site for my", "redesign"],
+      "triggers": ["website", "web app", "landing page", "saas", "portfolio", "portfolio site", "booking", "store", "e-commerce", "ecommerce", "portal", "page for my", "site for my", "site", "redesign"],
       "domains": ["design-ui", "typography", "engineering", "security", "qa-ops"],
       "stages": {
         "plan": { "query": "modern web guidance architecture fullstack planning", "implicit_why": "Clean component & data structure before writing UI code" },
@@ -218,6 +222,60 @@
       },
       "hype_queries": [
         { "query": "generative ui beautiful mermaid", "pitch": "Add rich interactive visual widgets or architecture diagrams" }
+      ]
+    },
+    "photo_image_studio": {
+      "label": "Photography, Image Generation & Visual Asset Pipeline",
+      "triggers": ["retouch", "portrait photo", "photo", "photorealistic", "hero image", "product image", "generate image", "image generation", "youtube thumbnail", "thumbnail", "cover image", "poster", "headshot", "product photo", "film color grading"],
+      "domains": ["photo-image", "design-ui", "qa-ops"],
+      "stages": {
+        "plan": { "query": "chatcut image gen bfl api kling ai generate image brand discovery", "implicit_why": "Lock composition, lighting mood, subject focus, and aspect ratio before editing" },
+        "design": { "query": "chatcut color grading thumbnails design system frontend design direction", "implicit_why": "Strong visual hierarchy, color balance, and scroll-stopping framing" },
+        "build": { "query": "chatcut image gen bfl api kling ai generate image chatcut color grading thumbnails", "implicit_why": "Generate or retouch high-resolution assets without video-pipeline bloat" },
+        "qa": { "query": "canva brand check a11y debugging", "implicit_why": "Verify contrast, mobile legibility, aspect ratio, and clean export" }
+      },
+      "hype_queries": [
+        { "query": "canva resize for social media thumbnails", "pitch": "Auto-export matched sizes for Instagram, YouTube, and web hero banners" }
+      ]
+    },
+    "security_audit": {
+      "label": "Security, Auth & Vulnerability Audit Pipeline",
+      "triggers": ["security audit", "security review", "vulnerabilities", "vulnerability", "auth bugs", "bot protection", "turnstile", "captcha", "xss", "csrf", "sql injection", "rbac", "firestore rules"],
+      "domains": ["security", "engineering", "qa-ops"],
+      "stages": {
+        "plan": { "query": "security review backend patterns api design", "implicit_why": "Map threat surface, auth boundaries, and input entry points before auditing" },
+        "build": { "query": "security review turnstile spin firebase auth basics firestore rules", "implicit_why": "Harden auth, validation, bot protection, and secret handling" },
+        "qa": { "query": "code review security review application testing", "implicit_why": "Verify zero exposed secrets, strict authz checks, and regression tests" }
+      },
+      "hype_queries": [
+        { "query": "turnstile spin coderabbit secure", "pitch": "Add automated bot verification and continuous security checks on endpoints" }
+      ]
+    },
+    "backend_api_service": {
+      "label": "Backend API, Database & Automation Script Pipeline",
+      "triggers": ["fastapi", "rest api", "backend", "api endpoints", "postgres", "postgresql", "sql query", "python script", "cli tool", "microservice"],
+      "domains": ["engineering", "data-productivity", "security", "qa-ops"],
+      "stages": {
+        "plan": { "query": "api design backend patterns postgres patterns", "implicit_why": "Define clean endpoint contracts, schemas, and error handling upfront" },
+        "build": { "query": "backend patterns postgres patterns api design workers best practices", "implicit_why": "Clean, typed, resilient service implementation with safe queries" },
+        "security": { "query": "security review firebase auth basics", "implicit_why": "Validate inputs, protect routes with auth, and keep secrets out of code" },
+        "qa": { "query": "verification loop code review application testing", "implicit_why": "Verify endpoint behavior, edge cases, and query performance" }
+      },
+      "hype_queries": [
+        { "query": "postgres patterns web perf", "pitch": "Add query profiling and index checks to prevent slow DB bottlenecks" }
+      ]
+    },
+    "audio_podcast_studio": {
+      "label": "Audio Engineering, Podcast & Sound Design Pipeline",
+      "triggers": ["podcast", "podcast audio", "polish audio", "remove background noise", "normalize loudness", "lufs", "audio mixing", "voiceover", "master audio", "sound design", "clean audio"],
+      "domains": ["sound-audio", "qa-ops"],
+      "stages": {
+        "plan": { "query": "audio mixing chatcut audio", "implicit_why": "Audit noise floor, dialogue clarity, and target LUFS spec before processing" },
+        "build": { "query": "audio mixing chatcut audio chatcut audio processing gen voiceover tts", "implicit_why": "Apply noise reduction, vocal EQ/compression, music ducking, and -14 LUFS loudness" },
+        "qa": { "query": "audio mixing ffmpeg essentials", "implicit_why": "Verify integrated LUFS, true peak <= -1 dBTP, and zero clipping" }
+      },
+      "hype_queries": [
+        { "query": "faster whisper captions subtitles", "pitch": "Auto-transcribe your episode with word-level timestamps for show notes" }
       ]
     }
   }

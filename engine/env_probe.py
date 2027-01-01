@@ -7,6 +7,7 @@ with a 300-second binary cache so warm invocations run in < 1 ms on Windows/macO
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import time
@@ -97,10 +98,10 @@ def _probe_env_cached(cfg: AppConfig, force_refresh: bool = False) -> tuple[dict
             try:
                 data = json.loads(cache_path.read_text(encoding="utf-8"))
                 ts = float(data.get("ts", 0))
-                if (now - ts) < ENV_CACHE_TTL_SEC:
+                if math.isfinite(ts) and ts <= now + 60.0 and (now - ts) < ENV_CACHE_TTL_SEC:
                     cached_bins = data.get("binaries")
                     cached_mcps = data.get("mcp_servers")
-                    if isinstance(cached_bins, dict) and isinstance(cached_mcps, list):
+                    if isinstance(cached_bins, dict) and cached_bins and isinstance(cached_mcps, list):
                         bins_out = {k: bool(v) for k, v in cached_bins.items()}
                         mcps_out = [str(x) for x in cached_mcps]
                         _ENV_MEM_CACHE[cache_key] = (ts, bins_out, mcps_out)
@@ -119,10 +120,20 @@ def _probe_env_cached(cfg: AppConfig, force_refresh: bool = False) -> tuple[dict
     _ENV_MEM_CACHE[cache_key] = (now, found, mcps)
     try:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
-        cache_path.write_text(
-            json.dumps({"ts": now, "binaries": found, "mcp_servers": mcps}),
-            encoding="utf-8",
-        )
+        existing_ws: dict[str, Any] = {}
+        if cache_path.is_file():
+            try:
+                old = json.loads(cache_path.read_text(encoding="utf-8"))
+                if isinstance(old, dict) and isinstance(old.get("workspaces"), dict):
+                    existing_ws = old["workspaces"]
+            except Exception:
+                pass
+        payload_out: dict[str, Any] = {"ts": now, "binaries": found, "mcp_servers": mcps}
+        if existing_ws:
+            payload_out["workspaces"] = existing_ws
+        tmp_path = cache_path.with_suffix(f".json.{os.getpid()}.tmp")
+        tmp_path.write_text(json.dumps(payload_out), encoding="utf-8")
+        os.replace(tmp_path, cache_path)
     except Exception:
         pass
     return found, mcps

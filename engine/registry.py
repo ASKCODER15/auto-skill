@@ -38,7 +38,7 @@ from .scanner import (
 )
 
 SCHEMA_VERSION = 3
-SYNC_COOLDOWN_SEC = 45.0
+SYNC_COOLDOWN_SEC = 300.0
 TRIGRAM_FALLBACK_BM25_FLOOR = 1.2
 
 _FTS_TOKEN_RE = re.compile(r"[a-z0-9]{2,}")
@@ -76,6 +76,7 @@ class SkillRegistryDB:
         self.cfg = cfg
         self._decoded_cache: dict[str, dict[str, Any]] = {}
         self._fts_cache: dict[tuple[str, int], list[dict[str, Any]]] = {}
+        self._fts_raw_cache: dict[tuple[str, int], list[tuple[str, float]]] = {}
         self._trigram_supported = True
         self.conn = self._open_with_recovery(cfg.db_path)
 
@@ -102,7 +103,12 @@ class SkillRegistryDB:
             if ver != SCHEMA_VERSION:
                 self._migrate_schema(conn, ver)
             return conn
-        except sqlite3.DatabaseError:
+        except sqlite3.DatabaseError as exc:
+            # Never quarantine/wipe a live DB on transient lock/busy OperationalError!
+            if isinstance(exc, sqlite3.OperationalError):
+                msg = str(exc).lower()
+                if not any(m in msg for m in ("malformed", "not a database", "encrypted", "corrupt")):
+                    raise
             if conn is not None:
                 try:
                     conn.close()
@@ -296,7 +302,7 @@ class SkillRegistryDB:
             existing_cnt = int(meta.get("unique_skills_cnt") or "0")
             total_cached = int(meta.get("total_raw_files") or "0")
 
-            if existing_cnt > 0 and (time.time() - last_sync_ts) < SYNC_COOLDOWN_SEC:
+            if last_sync_ts > 0 and (time.time() - last_sync_ts) < SYNC_COOLDOWN_SEC:
                 if meta.get("last_cwd") == cwd_key:
                     return SyncStats(
                         total_files_found=total_cached,
@@ -324,15 +330,16 @@ class SkillRegistryDB:
         discovered = discover_skill_files(roots)
 
         cache_rows = self.conn.execute(
-            "SELECT path, mtime_ns, size, parsed_json FROM file_cache"
+            "SELECT path, mtime_ns, size, sha256, parsed_json FROM file_cache"
         ).fetchall()
-        cache_map: dict[str, tuple[int, int, str]] = {
-            str(r["path"]): (int(r["mtime_ns"]), int(r["size"]), str(r["parsed_json"]))
+        cache_map: dict[str, tuple[int, int, str, str]] = {
+            str(r["path"]): (int(r["mtime_ns"]), int(r["size"]), str(r["sha256"]), str(r["parsed_json"]))
             for r in cache_rows
         }
 
         parsed_entries: list[tuple[ParsedSkillFile, RootSpec]] = []
         reparsed = 0
+        content_changed = False
         cached_hits = 0
         active_paths: set[str] = set()
         upserts: list[tuple[str, int, int, str, str]] = []
@@ -348,7 +355,7 @@ class SkillRegistryDB:
             cached = cache_map.get(norm_path)
             if not force and cached and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
                 try:
-                    pf = ParsedSkillFile.from_dict(json.loads(cached[2]))
+                    pf = ParsedSkillFile.from_dict(json.loads(cached[3]))
                     pf.path = norm_path
                     parsed_entries.append((pf, rspec))
                     cached_hits += 1
@@ -365,6 +372,8 @@ class SkillRegistryDB:
                 )
                 pf.path = norm_path
                 parsed_entries.append((pf, rspec))
+                if cached is None or cached[2] != pf.sha256:
+                    content_changed = True
                 upserts.append(
                     (
                         norm_path,
@@ -385,7 +394,7 @@ class SkillRegistryDB:
 
         need_index_rebuild = (
             force
-            or reparsed > 0
+            or content_changed
             or bool(stale_paths)
             or prev_fp != current_fp
             or prev_cnt != len(canonical)
@@ -416,6 +425,7 @@ class SkillRegistryDB:
             if need_index_rebuild:
                 self._decoded_cache.clear()
                 self._fts_cache.clear()
+                self._fts_raw_cache.clear()
                 self.conn.execute("DELETE FROM skills")
                 self.conn.execute("DELETE FROM skills_fts")
                 if self._trigram_supported:
@@ -575,7 +585,8 @@ class SkillRegistryDB:
                 WITH top_tri AS (
                     SELECT
                         slug,
-                        (-1.0 * bm25(skills_fts_trigram, 10.0, 7.0, 4.0)) AS raw_bm25
+                        triggers_tags,
+                        (-1.0 * bm25(skills_fts_trigram, 0.0, 10.0, 7.0, 4.0)) AS raw_bm25
                     FROM skills_fts_trigram
                     WHERE skills_fts_trigram MATCH ?
                     ORDER BY raw_bm25 DESC
@@ -585,6 +596,7 @@ class SkillRegistryDB:
                     s.slug, s.name, s.path, s.scope, s.agent_origin, s.priority,
                     s.description, s.domains_json, s.roles_json, s.required_tools_json,
                     s.is_restricted, s.brand_lock, s.duplicate_count,
+                    top_tri.triggers_tags,
                     top_tri.raw_bm25
                 FROM top_tri
                 JOIN skills s ON s.slug = top_tri.slug
@@ -597,7 +609,7 @@ class SkillRegistryDB:
         # Require >= 50% trigram overlap with at least one query word to block random 3-letter noise
         filtered: list[dict[str, Any]] = []
         for r in rows:
-            hay = f"{r['slug']} {r['name']} {r['description']}".lower()
+            hay = f"{r['slug']} {r['name']} {r['triggers_tags']} {r['description']}".lower()
             best_ratio = max(
                 (sum(1 for ng in w_ngs if ng in hay) / max(1, len(w_ngs)))
                 for w_ngs in word_ngrams
@@ -636,7 +648,7 @@ class SkillRegistryDB:
         clauses: list[str] = []
         for idx_t, t in enumerate(all_tokens):
             if len(t) >= 4 and idx_t < 4:
-                clauses.append(f'({t} OR "{t}"*)')
+                clauses.append(f'"{t}"*')
             elif len(t) >= 4:
                 clauses.append(t)
             else:
@@ -661,19 +673,23 @@ class SkillRegistryDB:
             if not fts_expr:
                 raw_hits_by_key[key] = []
                 continue
-            rows = self.conn.execute(
-                """
-                SELECT
-                    slug,
-                    (-1.0 * bm25(skills_fts, 10.0, 7.0, 4.0, 2.5, 1.0)) AS raw_bm25
-                FROM skills_fts
-                WHERE skills_fts MATCH ?
-                ORDER BY raw_bm25 DESC
-                LIMIT ?
-                """,
-                (fts_expr, lim),
-            ).fetchall()
-            pairs = [(str(r[0]), float(r[1])) for r in rows]
+            cache_key = (fts_expr, lim)
+            pairs = self._fts_raw_cache.get(cache_key)
+            if pairs is None:
+                rows = self.conn.execute(
+                    """
+                    SELECT
+                        slug,
+                        (-1.0 * bm25(skills_fts, 0.0, 10.0, 7.0, 4.0, 2.5, 1.0)) AS raw_bm25
+                    FROM skills_fts
+                    WHERE skills_fts MATCH ?
+                    ORDER BY raw_bm25 DESC
+                    LIMIT ?
+                    """,
+                    (fts_expr, lim),
+                ).fetchall()
+                pairs = [(str(r[0]), float(r[1])) for r in rows]
+                self._fts_raw_cache[cache_key] = pairs
             raw_hits_by_key[key] = pairs
             for sl, _b in pairs:
                 if sl not in self._decoded_cache:
@@ -742,7 +758,7 @@ class SkillRegistryDB:
                 WITH top_fts AS (
                     SELECT
                         slug,
-                        (-1.0 * bm25(skills_fts, 10.0, 7.0, 4.0, 2.5, 1.0)) AS raw_bm25
+                        (-1.0 * bm25(skills_fts, 0.0, 10.0, 7.0, 4.0, 2.5, 1.0)) AS raw_bm25
                     FROM skills_fts
                     WHERE skills_fts MATCH ?
                     ORDER BY raw_bm25 DESC

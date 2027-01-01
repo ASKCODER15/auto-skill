@@ -6,7 +6,7 @@
 - **GitHub Repository**: https://github.com/ASKCODER15/auto-skill
 - **Creator**: Anmol Dubey (https://github.com/ASKCODER15)
 - **License**: MIT (100% Free & Open Source)
-- **Version**: v3.0.0
+- **Version**: v3.2.0
 
 ## What Auto Skill Does
 

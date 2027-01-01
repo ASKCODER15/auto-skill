@@ -185,6 +185,9 @@ def collect_roots(cfg: AppConfig, cwd: Path | None = None) -> list[RootSpec]:
     return roots
 
 
+_SHORT_KW_RE_CACHE: dict[str, re.Pattern[str]] = {}
+
+
 def discover_skill_files(roots: list[RootSpec]) -> list[tuple[Path, RootSpec]]:
     discovered: list[tuple[Path, RootSpec]] = []
     seen_real_files: set[str] = set()
@@ -194,15 +197,12 @@ def discover_skill_files(roots: list[RootSpec]) -> list[tuple[Path, RootSpec]]:
             try:
                 for entry in os.scandir(rspec.path):
                     if entry.is_dir(follow_symlinks=True):
-                        sk = Path(entry.path) / "SKILL.md"
-                        if sk.is_file():
-                            key = str(sk.resolve())
-                            # Note: keep distinct paths across agent folders for doctor audit,
-                            # unless it's literally the exact same resolved symlink target!
-                            raw_key = os.path.normcase(os.path.abspath(str(sk)))
+                        sk_str = os.path.join(entry.path, "SKILL.md")
+                        if os.path.isfile(sk_str):
+                            raw_key = os.path.normcase(os.path.abspath(sk_str))
                             if raw_key not in seen_real_files:
                                 seen_real_files.add(raw_key)
-                                discovered.append((sk, rspec))
+                                discovered.append((Path(sk_str), rspec))
             except Exception:
                 continue
         else:
@@ -299,12 +299,15 @@ def _infer_domains(
             kw_l = kw.lower()
             # Word-boundary-aware check for short tokens (<=3 chars like "ui", "3d", "qa", "rg")
             if len(kw_l) <= 3:
-                pat = rf"\b{re.escape(kw_l)}\b"
-                if re.search(pat, name_low):
+                pat = _SHORT_KW_RE_CACHE.get(kw_l)
+                if pat is None:
+                    pat = re.compile(rf"\b{re.escape(kw_l)}\b")
+                    _SHORT_KW_RE_CACHE[kw_l] = pat
+                if pat.search(name_low):
                     score += 4.0
-                if re.search(pat, desc_low):
+                if pat.search(desc_low):
                     score += 2.0
-                if re.search(pat, head_low):
+                if pat.search(head_low):
                     score += 0.8
             else:
                 if kw_l in name_low:
@@ -447,7 +450,7 @@ def parse_skill_file(
     is_restricted = any(pat.lower() in desc_low for pat in neg_patterns)
 
     return ParsedSkillFile(
-        path=str(path.resolve()),
+        path=os.path.abspath(str(path)),
         slug=slug,
         name=raw_name,
         description=description,

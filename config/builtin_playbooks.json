@@ -189,6 +189,37 @@
         ]
       }
     },
+    "photo_image_studio": {
+      "shield_tags": ["Composition & Brief", "Color & Lighting", "Asset Generation", "Resolution & Export QA"],
+      "stages": {
+        "plan": [
+          "Lock subject, aspect ratio, lighting mood, and brand palette before generating or retouching."
+        ],
+        "design": [
+          "Apply clean visual hierarchy, subject separation, and non-destructive color grading."
+        ],
+        "build": [
+          "Generate or retouch at native target resolution with sharp typography and zero artifacts."
+        ],
+        "qa": [
+          "Verify aspect ratio, contrast/readability at mobile thumbnail scale, and clean export format."
+        ]
+      }
+    },
+    "audio_podcast_studio": {
+      "shield_tags": ["Voice Clarity", "Noise & EQ Cleanup", "-14 LUFS Mastering", "Clipping & Loudness QA"],
+      "stages": {
+        "plan": [
+          "Inspect raw audio levels, sample rate, noise floor, and target platform loudness spec."
+        ],
+        "build": [
+          "Apply gentle noise reduction, high-pass filter, vocal compression, and smooth music ducking."
+        ],
+        "qa": [
+          "Measure integrated loudness (-14 LUFS / -16 LUFS mono), true peak <= -1 dBTP, and zero clipping."
+        ]
+      }
+    },
     "general": {
       "shield_tags": ["Clear Plan", "Clean Execution", "Safety Check", "Verified Proof"],
       "stages": {

@@ -41,18 +41,42 @@ _PROTECTED_PHRASES: tuple[str, ...] = (
     "without downtime",
 )
 
+# Double-negation cancellation ("don't skip tests" -> "ensure tests")
+_DOUBLE_NEG_RE = re.compile(
+    r"(?i)\b(?:don'?t|do\s+not|never)\s+"
+    r"(?:skip|avoid|omit|forget\s+to(?:\s+add|\s+run)?|leave\s+out|stop\s+(?:adding|using|running|doing))\s+"
+)
+
+# Hinglish negation ("video mat bana", "animation mat lagao")
+_HINGLISH_NEG_RE = re.compile(
+    r"(?i)\b([a-z0-9-]+)\s+mat\s+(?:bana|banao|kar|karo|lagao|add\s+kar(?:o)?)\b"
+)
+
+# Micro-typo / casual shorthand normalization (whole-word only, zero gibberish false positives)
+_MICRO_ALIAS_RE = re.compile(r"(?i)\b(edt|rel|vid|pg|gimme|plz)\b")
+_MICRO_ALIAS_MAP: dict[str, str] = {
+    "edt": "edit",
+    "rel": "reel",
+    "vid": "video",
+    "pg": "page",
+    "gimme": "give me",
+    "plz": "please",
+}
+
 # Clauses starting with negation triggers, stripped up to the nearest clause boundary
 # or contrastive pivot. ("stop after <stage>" and "skip shield" are handled prior to scrubbing.)
 _NEGATION_CLAUSE_RE = re.compile(
     r"(?i)"
     r"(?:"
-    r"\b(?:don'?t|do\s+not|never|avoid|skip|without|no\s+need\s+to|except)\b"
+    r"\b(?:don'?t|do\s+not|never|avoid|skip|without|no\s+need\s+to|except|minus(?:\s+the)?|not\s+using)\b"
+    r"|\bzero\s+(?!dependency|dependencies|trust|downtime|skill)"
+    r"|\bno\s+(?=[a-z0-9-]+\s+(?:needed|required|please)\b)"
     r"|\bstop\s+(?:using|changing|editing|touching|adding|running|doing|making|updating|modifying)\b"
     r"|\bleave\s+[^,;.!?—\n]{1,45}?\s+alone\b"
     r"|\bkeep\s+[^,;.!?—\n]{1,45}?\s+(?:unchanged|untouched|as\s+is|intact)\b"
     r")"
     r"[^,;.!?—\n]*?"
-    r"(?=(?:[,;.!?—\n]|\b(?:just|only|but|instead|however)\b|$))"
+    r"(?=(?:[,;.!?—\n]|\b(?:just|only|but|instead|however|because|since|and\s+(?:fix|build|add|create|make|update|keep))\b|$))"
 )
 
 _CONTRASTIVE_PIVOT_RE = re.compile(
@@ -92,6 +116,15 @@ _TERM_SYNONYM_MAP: dict[str, tuple[str, ...]] = {
     "music": ("music", "bgm", "audio", "sound", "beat"),
     "security": ("security", "audit", "pentest", "vulnerability", "owasp", "coderabbit-secure", "turnstile"),
     "audit": ("audit", "security", "review"),
+    "login": ("login", "auth", "authentication", "signin", "signup", "oauth", "firebase-auth", "clerk", "turnstile", "security"),
+    "auth": ("auth", "authentication", "login", "signin", "signup", "oauth", "firebase-auth", "clerk", "turnstile", "security"),
+    "authentication": ("authentication", "auth", "login", "signin", "signup", "oauth", "firebase-auth", "security"),
+    "signup": ("signup", "login", "auth", "authentication", "oauth", "firebase-auth"),
+    "signin": ("signin", "login", "auth", "authentication", "oauth", "firebase-auth"),
+    "oauth": ("oauth", "auth", "authentication", "login", "firebase-auth"),
+    "payment": ("payment", "payments", "billing", "stripe", "checkout", "subscription"),
+    "payments": ("payments", "payment", "billing", "stripe", "checkout", "subscription"),
+    "billing": ("billing", "payment", "payments", "stripe", "checkout"),
     "database": ("database", "db", "sql", "sqlite", "postgres", "mongodb", "firestore", "schema"),
     "sql": ("sql", "sqlite", "postgres", "database", "query"),
     "3d": ("3d", "threejs", "webgl", "blender", "mujoco", "shader"),
@@ -118,6 +151,12 @@ _TERM_TO_DOMAINS: dict[str, tuple[str, ...]] = {
     "sound": ("sound-audio",),
     "music": ("sound-audio",),
     "security": ("security",),
+    "login": ("security",),
+    "auth": ("security",),
+    "authentication": ("security",),
+    "signup": ("security",),
+    "signin": ("security",),
+    "oauth": ("security",),
     "3d": ("3d-game",),
     "typography": ("typography",),
     "font": ("typography",),
@@ -447,6 +486,10 @@ def scrub_negations(prompt: str) -> PreprocessedPrompt:
     if not raw:
         return PreprocessedPrompt(raw_prompt="", cleaned_prompt="")
 
+    # 0. Normalize micro-typos & cancel double negations ("don't skip tests" -> "ensure tests")
+    raw = _MICRO_ALIAS_RE.sub(lambda m: _MICRO_ALIAS_MAP[m.group(1).lower()], raw)
+    raw = _DOUBLE_NEG_RE.sub("ensure ", raw)
+
     # 1. Protect valid technical phrases with temporary tokens
     protected = raw
     restore_map: dict[str, str] = {}
@@ -468,6 +511,7 @@ def scrub_negations(prompt: str) -> PreprocessedPrompt:
         return " "
 
     scrubbed = _NEGATION_CLAUSE_RE.sub(_collect, protected)
+    scrubbed = _HINGLISH_NEG_RE.sub(_collect, scrubbed)
 
     # 3. Restore protected technical phrases
     for token, phrase in restore_map.items():
@@ -503,6 +547,17 @@ def scrub_negations(prompt: str) -> PreprocessedPrompt:
     joined_neg = " ".join(raw_neg_terms)
     if "security" in joined_neg or "audit" in joined_neg:
         neg_domains.add("security")
+
+    # Subtract explicitly positive tokens from negated_terms / negated_domains
+    # (e.g. "skip css but keep tailwind" keeps tailwind & design-ui positive)
+    pos_tokens = set(_TOKEN_RE.findall(cleaned.lower()))
+    if pos_tokens:
+        expanded_neg -= pos_tokens
+        for pt in pos_tokens:
+            for dom in _TERM_TO_DOMAINS.get(pt, ()):
+                if dom == "security" and ("security" in raw_neg_terms or "audit" in raw_neg_terms):
+                    continue
+                neg_domains.discard(dom)
 
     return PreprocessedPrompt(
         raw_prompt=raw,

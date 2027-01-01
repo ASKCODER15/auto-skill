@@ -31,13 +31,20 @@ def _python_exec_cmd(entry_py: Path) -> str:
     return f'{py_bin} "{entry_py}"'
 
 
-def build_rule_block(entry_py: Path) -> str:
+def build_rule_block(entry_py: Path, has_hook: bool = False) -> str:
     cmd = _python_exec_cmd(entry_py)
+    if has_hook:
+        return (
+            f"{MARKER_START}\n"
+            "## Auto Skill — Always-On Proactive Specialist Relay\n"
+            f"- Auto Skill runs automatically via `UserPromptSubmit`. Follow any injected `⚡ Auto Skill` receipt directly (do NOT re-run `advise` if a receipt was already injected); only pipe via `{cmd} advise --stdin --cwd \"<workspace>\"` manually when no receipt was injected.\n"
+            f"{MARKER_END}\n"
+        )
     return (
         f"{MARKER_START}\n"
         "## Auto Skill — Always-On Proactive Specialist Relay\n"
-        f'- Before starting any multi-step build, UI/UX, website, video edit, REA video remake, typography, sound, 3D/game, writing, data, or automation task (even when no skills are named), run `{cmd} advise "<user_prompt>" --cwd "<workspace>"` (or invoke the `auto-skill` skill).\n'
-        "- Follow the returned stage-by-stage Specialist Relay (load only the active stage's `SKILL.md` files -> finish its handoff -> advance -> run final Security/QA) and proactively offer the 1-2 Level-Up upgrades. Stay silent on greetings, quick questions, or 1-line fixes.\n"
+        f'- Before starting any non-trivial request (including multi-step builds, UI/UX, video, audio, 3D, writing, data, security, automation, or 1-file UI/bug tweaks — even when no skills are named), pass the prompt safely via stdin to `{cmd} advise --stdin --cwd "<workspace>"` (or invoke the `auto-skill` skill).\n'
+        "- Follow the returned stage-by-stage Specialist Relay (load only the active stage's `SKILL.md` files -> finish its handoff -> advance -> run final Security/QA) and proactively offer the 1-2 Level-Up upgrades. Stay silent on greetings and quick read-only questions.\n"
         f"{MARKER_END}\n"
     )
 
@@ -165,7 +172,8 @@ def _remove_claude_hook(settings_path: Path) -> str:
 def install_auto_triggers(cfg: AppConfig, home_dir: Path | None = None) -> dict[str, str]:
     home = (home_dir or Path.home()).resolve()
     entry_py = (cfg.repo_root / "auto_skill.py").resolve()
-    rule_block = build_rule_block(entry_py)
+    rule_block = build_rule_block(entry_py, has_hook=False)
+    hook_rule_block = build_rule_block(entry_py, has_hook=True)
     results: dict[str, str] = {}
 
     if (home / ".claude").is_dir():
@@ -173,7 +181,7 @@ def install_auto_triggers(cfg: AppConfig, home_dir: Path | None = None) -> dict[
             home / ".claude" / "settings.json", entry_py
         )
         results["claude_rule (~/.claude/CLAUDE.md)"] = _upsert_marked_file(
-            home / ".claude" / "CLAUDE.md", rule_block
+            home / ".claude" / "CLAUDE.md", hook_rule_block
         )
 
     if (home / ".gemini").is_dir():
@@ -236,3 +244,56 @@ def detect_trigger_status(home_dir: Path | None = None) -> dict[str, bool]:
         status[key] = p.is_file() and (MARKER_START in p.read_text(encoding="utf-8", errors="replace"))
 
     return status
+
+
+def verify_trigger_health(cfg: AppConfig, home_dir: Path | None = None) -> dict[str, str]:
+    """Validate installed trigger files: 'active' | 'stale-path' | 'invalid-json' | 'missing'."""
+    home = (home_dir or Path.home()).resolve()
+    expected_entry = str((cfg.repo_root / "auto_skill.py").resolve()).lower()
+    health: dict[str, str] = {}
+
+    claude_settings = home / ".claude" / "settings.json"
+    if not claude_settings.is_file():
+        health["claude_hook"] = "missing"
+    else:
+        try:
+            data = json.loads(claude_settings.read_text(encoding="utf-8"))
+            ups = data.get("hooks", {}).get("UserPromptSubmit", []) if isinstance(data, dict) else []
+            found_cmds: list[str] = []
+            if isinstance(ups, list):
+                for entry in ups:
+                    inner = entry.get("hooks", []) if isinstance(entry, dict) else []
+                    for h in inner:
+                        if isinstance(h, dict):
+                            c = str(h.get("command", ""))
+                            if "auto_skill.py" in c or "auto-skill hook" in c:
+                                found_cmds.append(c)
+            if not found_cmds:
+                health["claude_hook"] = "missing"
+            elif any(expected_entry in c.lower() for c in found_cmds):
+                health["claude_hook"] = "active"
+            else:
+                health["claude_hook"] = "stale-path"
+        except Exception:
+            health["claude_hook"] = "invalid-json"
+
+    for key, rel in (
+        ("claude_rule", ".claude/CLAUDE.md"),
+        ("antigravity_gemini_rule", ".gemini/GEMINI.md"),
+        ("codex_rule", ".codex/AGENTS.md"),
+        ("opencode_rule", ".opencode/AGENTS.md"),
+        ("cursor_rule", ".cursor/rules/auto-skill.md"),
+    ):
+        p = home / rel
+        if not p.is_file():
+            health[key] = "missing"
+            continue
+        txt = p.read_text(encoding="utf-8", errors="replace")
+        if MARKER_START not in txt:
+            health[key] = "missing"
+        elif expected_entry in txt.lower():
+            health[key] = "active"
+        else:
+            health[key] = "stale-path"
+
+    return health

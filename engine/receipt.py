@@ -14,23 +14,33 @@ if TYPE_CHECKING:
     from .router import AdviseResult
 
 
+def _clean_summary(text: str, limit: int = 120) -> str:
+    s = " ".join(text.split())
+    if len(s) <= limit:
+        return s
+    cut = s[:limit].rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return (cut or s[:limit]) + "…"
+
+
 def format_glassbox_receipt(res: AdviseResult) -> str:
     """Emit mode-aware Glass-Box Receipt (1-line compact for Ship Mode; full receipt for Guide/Auto)."""
     picked_slugs = [sp.slug for st in res.stages for sp in st.specialists]
     if picked_slugs:
-        skills_line = ", ".join(picked_slugs[:6])
-        if len(picked_slugs) > 6:
-            skills_line += f" (+{len(picked_slugs) - 6} more)"
+        if len(picked_slugs) <= 6:
+            skills_line = ", ".join(picked_slugs)
+        else:
+            skills_line = ", ".join(picked_slugs[:5]) + f", …, {picked_slugs[-1]} (+{len(picked_slugs) - 6})"
     else:
         skills_line = f"0 local skills -> Built-in {res.archetype_label}"
 
     stop_note = f" | Stopping after {res.stop_after_stage.title()}" if res.stop_after_stage else ""
+    taste_note = f" | Taste: {len(res.taste_locks)} locked" if res.taste_locks else ""
 
     # Ship Mode (or Lane 1 Quick Pass in Ship Mode): ultra-fast 1-line compact receipt
     if res.resolved_mode == "ship":
         return (
             f"⚡ Auto Skill [{res.mode_label}] • {res.elapsed_ms:.1f}ms • "
-            f"{res.archetype_label} ({res.lane}{stop_note}) -> {skills_line}"
+            f"{res.archetype_label} ({res.lane}{stop_note}{taste_note}) -> {skills_line}"
         )
 
     # Lane 1 Quick Pass (max 1 skill, no Beginner Shield)
@@ -45,12 +55,16 @@ def format_glassbox_receipt(res: AdviseResult) -> str:
 
     # Full 4-Line Glass-Box Receipt (Guide Mode & Auto Mode on Lane 2)
     shield_line = ", ".join(res.shield_added[:4]) if res.shield_added else "Standard QA Guardrails"
+    first_stage_name = "Plan"
+    if res.stages:
+        sid0 = getattr(res.stages[0], "stage_id", "") or ""
+        first_stage_name = sid0.title() if sid0 else "Plan"
     lines = [
         f"⚡ Auto Skill [{res.mode_label}] • Routed in {res.elapsed_ms:.1f}ms ({res.unique_skills_indexed} skills indexed)",
-        f"• Goal: {res.archetype_label} ({res.lane}{stop_note})",
+        f"• Goal: {res.archetype_label} ({res.lane}{stop_note}{taste_note})",
         f"• Skills: {skills_line}",
         f"• Shield Added: {shield_line}",
-        '• Controls: Reply "skip shield" for raw mode, or "stop after Plan" to review first.',
+        f'• Controls: Reply "skip shield" for raw mode, or "stop after {first_stage_name}" to review first.',
     ]
     return "\n".join(lines)
 
@@ -61,6 +75,19 @@ def format_advise_markdown(res: AdviseResult) -> str:
         return ""
 
     lines: list[str] = [format_glassbox_receipt(res), ""]
+
+    # Lane 2 quick-start pointer to first ready specialist
+    if res.lane_id != 1 and res.stages:
+        first_ready = None
+        for st_p in res.stages:
+            for sp_p in st_p.specialists:
+                if not sp_p.missing_tools:
+                    first_ready = sp_p
+                    break
+            if first_ready is not None:
+                break
+        if first_ready is not None:
+            lines.append(f"▶ Start: {first_ready.slug} -> {first_ready.path}")
 
     # Lane 1 — Quick Pass: lean single-skill pointer, zero 6-stage relay or shield bloat
     if res.lane_id == 1:
@@ -100,7 +127,7 @@ def format_advise_markdown(res: AdviseResult) -> str:
         if st.specialists:
             for sp in st.specialists:
                 warn = f" [MISSING: {','.join(sp.missing_tools)}]" if sp.missing_tools else ""
-                role_note = f" ({sp.summary})" if show_summaries and sp.summary else ""
+                role_note = f" ({_clean_summary(sp.summary, 120)})" if show_summaries and sp.summary else ""
                 lines.append(f"  * {sp.slug} [{sp.score:.2f}]{warn}: {sp.path}{role_note}")
         else:
             for rule in st.builtin_checklist:

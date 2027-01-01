@@ -17,7 +17,12 @@ from .forge import forge_create_skill, validate_skill_path
 from .receipt import format_advise_markdown, format_glassbox_receipt
 from .registry import SkillRegistryDB
 from .router import AdviseResult, advise
-from .triggers import detect_trigger_status, install_auto_triggers, remove_auto_triggers
+from .triggers import (
+    detect_trigger_status,
+    install_auto_triggers,
+    remove_auto_triggers,
+    verify_trigger_health,
+)
 
 PRIMARY_MODES = ["guide", "ship", "auto"]
 LEGACY_ALIASES = ["beginner", "creator", "pro", "advanced", "lean", "autopilot", "swarm", "deep"]
@@ -98,8 +103,14 @@ def format_eval_markdown(ev: EvalSummary) -> str:
 def _cmd_advise(args: argparse.Namespace, cfg: AppConfig) -> int:
     cwd = Path(args.cwd).resolve() if args.cwd else Path.cwd().resolve()
     chosen_mode = args.mode or args.profile
+    prompt_text = args.prompt if args.prompt is not None else ""
+    if getattr(args, "use_stdin", False) or (not prompt_text and not sys.stdin.isatty()):
+        prompt_text = sys.stdin.read().strip()
+    if not prompt_text:
+        print("ERROR: Prompt is required (pass positional prompt or --stdin).", file=sys.stderr)
+        return 2
     res = advise(
-        prompt=args.prompt,
+        prompt=prompt_text,
         cfg=cfg,
         cwd=cwd,
         profile_name=chosen_mode,
@@ -125,8 +136,14 @@ def _cmd_hook(args: argparse.Namespace, cfg: AppConfig) -> int:
     if not raw:
         return 0
     try:
-        payload: dict[str, Any] = json.loads(raw)
+        parsed = json.loads(raw)
+        if not isinstance(parsed, dict):
+            return 0
+        payload: dict[str, Any] = parsed
     except Exception:
+        # Never turn malformed JSON (e.g. "{bad json\x00") into a slow full-relay prompt
+        if raw.startswith(("{", "[")):
+            return 0
         payload = {"prompt": raw}
 
     prompt_text = str(
@@ -307,12 +324,17 @@ def _cmd_audit(args: argparse.Namespace, cfg: AppConfig) -> int:
 def _cmd_learn(args: argparse.Namespace, cfg: AppConfig) -> int:
     from engine.distill import record_lesson
 
-    entry = record_lesson(
-        args.lesson,
-        domain=args.domain,
-        skill_slug=args.skill,
-        kind=args.kind,
-    )
+    try:
+        entry = record_lesson(
+            args.lesson,
+            domain=args.domain,
+            skill_slug=args.skill,
+            kind=args.kind,
+            lessons_path=cfg.state_dir / "lessons.jsonl",
+        )
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     print(json.dumps({"ok": True, **entry}, indent=2, ensure_ascii=False))
     return 0
 
@@ -320,7 +342,7 @@ def _cmd_learn(args: argparse.Namespace, cfg: AppConfig) -> int:
 def _cmd_distill(args: argparse.Namespace, cfg: AppConfig) -> int:
     from engine.distill import distill_proposals
 
-    rep = distill_proposals(domain=args.domain)
+    rep = distill_proposals(domain=args.domain, lessons_path=cfg.state_dir / "lessons.jsonl")
     if args.format == "json":
         print(json.dumps(rep, indent=2, ensure_ascii=False))
         return 0
@@ -434,7 +456,8 @@ def _cmd_trigger(args: argparse.Namespace, cfg: AppConfig) -> int:
         print(json.dumps({"ok": True, "action": "remove", "results": res}, indent=2))
     elif args.status:
         st = detect_trigger_status()
-        print(json.dumps({"ok": True, "action": "status", "triggers": st}, indent=2))
+        health = verify_trigger_health(cfg)
+        print(json.dumps({"ok": True, "action": "status", "triggers": st, "health": health}, indent=2))
     else:
         res = install_auto_triggers(cfg)
         print(json.dumps({"ok": True, "action": "install", "results": res}, indent=2))
@@ -445,7 +468,18 @@ def _cmd_setup_check(args: argparse.Namespace, cfg: AppConfig) -> int:
     cwd = Path(args.cwd).resolve() if args.cwd else Path.cwd().resolve()
     rep = run_doctor(cfg, cwd=cwd)
     trig = detect_trigger_status()
+    health = verify_trigger_health(cfg)
     active_trigs = [k for k, v in trig.items() if v]
+    stale_trigs = [k for k, v in health.items() if v in ("stale-path", "invalid-json")]
+    db_count = 0
+    try:
+        db_chk = SkillRegistryDB(cfg)
+        try:
+            db_count = int(db_chk.conn.execute("SELECT COUNT(*) FROM skills").fetchone()[0])
+        finally:
+            db_chk.close()
+    except Exception:
+        db_count = rep.unique_canonical_skills
 
     home = Path.home()
     linked_agents = []
@@ -474,6 +508,10 @@ def _cmd_setup_check(args: argparse.Namespace, cfg: AppConfig) -> int:
     print(f"  Tools Ready      : {', '.join(rep.ready_binaries[:10]) or 'python'}")
     if rep.missing_binaries:
         print(f"  Optional Missing : {', '.join(rep.missing_binaries[:6])}")
+    if db_count and db_count != rep.unique_canonical_skills:
+        print(f"  WARN Drift       : registry has {db_count} vs disk {rep.unique_canonical_skills} — run: auto-skill scan")
+    if stale_trigs:
+        print(f"  WARN Triggers    : {', '.join(stale_trigs)} (stale/invalid) — run: auto-skill trigger --install")
     print("------------------------------------------------------------")
     print("  Try it right now:")
     print('    auto-skill advise "Build a modern booking website for my studio"')
@@ -495,7 +533,8 @@ def build_parser() -> argparse.ArgumentParser:
         ("route", "Alias for advise"),
     ):
         pa = sub.add_parser(cmd_name, help=help_txt)
-        pa.add_argument("prompt", help="User prompt text")
+        pa.add_argument("prompt", nargs="?", default=None, help="User prompt text (or pass --stdin)")
+        pa.add_argument("--stdin", action="store_true", dest="use_stdin", help="Read prompt safely from stdin")
         pa.add_argument("--cwd", default=None, help="Target project directory")
         pa.add_argument("--mode", default=None, choices=PROFILE_CHOICES, help="Primary mode: guide | ship | auto")
         pa.add_argument("--profile", default=None, choices=PROFILE_CHOICES, help="Legacy alias for --mode")

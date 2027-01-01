@@ -265,9 +265,14 @@ def _score_candidate(
     feedback_weights: dict[str, float],
     conflicts_cfg: dict[str, Any],
     gated_domains: set[str],
+    prompt_low: str = "",
+    prompt_words: tuple[str, ...] = (),
 ) -> tuple[float, list[str]]:
     slug = skill["slug"]
-    prompt_low = (intent.cleaned_prompt or intent.prompt).lower()
+    if not prompt_low:
+        prompt_low = (intent.cleaned_prompt or intent.prompt).lower()
+    if not prompt_words:
+        prompt_words = tuple(re.findall(r"[a-z0-9]+", prompt_low))
 
     # 0. Negative Term & Domain Anti-Leak Blocklist
     if _is_negated_candidate(skill, intent):
@@ -280,13 +285,52 @@ def _score_candidate(
     skill_domains: list[str] = skill.get("domains", [])
     active_set = set(intent.active_domains)
 
-    # 2. Strict Hierarchical Domain Gating (bio-science / robotics)
+    # 2. Strict Hierarchical Domain Gating (bio-science / robotics + specialist cross-domain guards)
     skill_gated = [d for d in skill_domains if d in gated_domains]
     if skill_gated and not any(d in active_set for d in skill_gated):
         return -1.0, []
 
-    # 3. Normalized FTS5 TDWA BM25 component in [0.0, 1.0]
-    norm_bm25 = min(1.0, max(0.0, skill.get("raw_bm25", 0.0) / max(1.0, max_raw_bm25)))
+    _specialist_domains = frozenset({"video-motion", "sound-audio", "3d-game", "photo-image"})
+    if active_set and skill_domains:
+        if skill_domains[0] in _specialist_domains and skill_domains[0] not in active_set:
+            return -1.0, []
+        if "video-motion" not in active_set and (
+            "video-motion" in skill_domains or "-video" in slug or slug.startswith("video-")
+        ):
+            return -1.0, []
+
+    # Guard earth-science / geospatial skills on non-geo prompts
+    if slug.startswith(("aef-", "alphaearth-")) and not any(
+        k in prompt_low for k in ("satellite", "earth", "geospatial", "gis", "landsat", "sentinel", "alphaearth")
+    ):
+        return -1.0, []
+
+    # Guard Gemini API SDK skills from polluting audio/music editing unless explicitly requested
+    if "sound-audio" in active_set and slug.startswith(("gemini-api-", "gemini-live-api-")):
+        if not any(k in prompt_words for k in ("gemini", "api", "sdk", "live")):
+            return -1.0, []
+
+    # Guard observability skills from polluting non-Dynatrace UI quick tweaks
+    if slug.startswith("dt-obs-") and not any(k in prompt_low for k in ("dynatrace", "observability", "telemetry", "dt-obs", "metrics")):
+        return -1.0, []
+
+    # Guard cross-database leaks (e.g. mongodb/firebase-data-connect on explicit Postgres queries)
+    if any(k in prompt_low for k in ("postgres", "postgresql", "supabase")) and not any(
+        k in prompt_low for k in ("mongo", "mongodb", "firestore", "firebase")
+    ):
+        if slug.startswith(("mongodb-", "firebase-data-connect", "firestore-")):
+            return -1.0, []
+    elif any(k in prompt_low for k in ("mongo", "mongodb")) and not any(
+        k in prompt_low for k in ("postgres", "postgresql", "supabase")
+    ):
+        if slug.startswith("postgres-"):
+            return -1.0, []
+
+    # 3. Scale-invariant BM25 saturation blended with relative rank (prevents weak noise from normalizing to 1.0)
+    raw_bm = max(0.0, float(skill.get("raw_bm25", 0.0)))
+    sat_bm25 = raw_bm / (raw_bm + 4.0)
+    rel_bm25 = min(1.0, raw_bm / max(1.0, max_raw_bm25))
+    norm_bm25 = 0.55 * sat_bm25 + 0.45 * rel_bm25
 
     # 4. Domain fit component
     if skill_domains and skill_domains[0] in active_set:
@@ -323,12 +367,12 @@ def _score_candidate(
             stack_bonus = 0.12
             break
 
-    # 8. Explicit prompt mention bonus (primary positive user words weighted above expanded jargon)
+    # 8. Explicit prompt mention bonus (regex-free prefix scan over pre-tokenized prompt words)
     explicit_bonus = 0.0
     slug_parts = [p for p in slug.split("-") if len(p) >= 3]
     matched_parts = [
         p for p in slug_parts
-        if re.search(rf"\b{re.escape(p)}[a-z]*\b", prompt_low)
+        if any(w.startswith(p) for w in prompt_words)
     ]
     if len(slug_parts) >= 2 and len(matched_parts) >= 2:
         explicit_bonus = 0.24
@@ -443,6 +487,7 @@ def advise(
         cfg,
         env.project_dna,
         include_implicit_stages=mset["include_implicit_stages"],
+        run_precheck=False,
     )
 
     if not intent.should_activate:
@@ -474,6 +519,8 @@ def advise(
             stack_hint_str += " redesign existing projects"
 
         positive_prompt = intent.cleaned_prompt or intent.prompt
+        prompt_low = positive_prompt.lower()
+        prompt_words = tuple(dict.fromkeys(re.findall(r"[a-z0-9]+", prompt_low)))
         stage_scored_lists: dict[str, list[tuple[float, dict[str, Any], list[str]]]] = {}
 
         # Batch all stage + hype FTS5 queries into 1 single `skills WHERE slug IN (...)` join!
@@ -519,6 +566,8 @@ def advise(
                     feedback_weights,
                     cfg.conflicts_cfg,
                     gated_domains,
+                    prompt_low=prompt_low,
+                    prompt_words=prompt_words,
                 )
                 if sc >= 0.36:
                     scored.append((sc, cand, miss))
@@ -610,6 +659,8 @@ def advise(
                         feedback_weights,
                         cfg.conflicts_cfg,
                         gated_domains,
+                        prompt_low=prompt_low,
+                        prompt_words=prompt_words,
                     )
                     if sc >= 0.40 and not miss:
                         if best_h is None or sc > best_h[0]:
@@ -637,7 +688,7 @@ def advise(
         gaps = detect_market_gaps(
             intent, env, all_slugs, chosen_missing_tools, weak_stages, cfg
         )
-        total_raw = db.total_raw_files() or sync_stats.total_files_found
+        total_raw = sync_stats.total_files_found or db.total_raw_files()
 
         res = AdviseResult(
             activated=True,

@@ -58,6 +58,8 @@ def forge_create_skill(
     do_not_use_for: str = "",
     overwrite: bool = False,
 ) -> dict[str, Any]:
+    if not raw_name or not re.search(r"[a-zA-Z0-9]", raw_name):
+        raise ValueError(f"Invalid skill name '{raw_name}'. Must contain at least one alphanumeric character.")
     slug = normalize_slug(raw_name)[:64].strip("-")
     if not slug or not _STRICT_NAME_RE.match(slug):
         raise ValueError(f"Invalid skill name '{raw_name}'. Use lowercase letters, numbers, and hyphens.")

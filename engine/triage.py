@@ -11,6 +11,7 @@ Routes preprocessed prompts into 3 crisp lanes:
 
 from __future__ import annotations
 
+import difflib
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -25,8 +26,9 @@ _TRIVIAL_EXACT = frozenset(
     {
         "hi", "hey", "hello", "yo", "sup", "thanks", "thank you", "thx", "ok",
         "okay", "cool", "nice", "yes", "yep", "no", "nope", "go", "proceed",
-        "continue", "done", "status", "git status", "help", "clear", "exit",
-        "quit", "ping", "test", "approved", "lgtm",
+        "continue", "done", "status", "git status", "git branch", "git diff",
+        "git log", "help", "clear", "exit", "quit", "ping", "test", "approved",
+        "lgtm", "sounds good", "sounds great", "cool, go ahead", "go ahead",
     }
 )
 
@@ -34,16 +36,18 @@ _TRIVIAL_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"^(what|who|when|where)\s+(is|are|was|were)\s+[a-z0-9\s?-]{1,40}$"),
     re.compile(r"^fix\s+(the\s+|this\s+)?(typo|spelling|indent|indentation|whitespace|semicolon)\b"),
     re.compile(r"^rename\s+(variable|function|file|var)\s+\S+\s+to\s+\S+$"),
-    re.compile(r"^(run|check|show)\s+(git\s+)?(status|diff|log|branch|version)\b"),
+    re.compile(r"^(?:(?:run|check|show)\s+)?git\s+(status|diff|log|branch|show|version)\b"),
+    re.compile(r"^run\s+(?:npm|pnpm|yarn|pytest|cargo|go)\s+test\b"),
+    re.compile(r"^(?:sounds\s+(?:good|great|cool|awesome)|cool[,\s]+go\s+ahead)\b"),
     re.compile(r"^bump\s+version\b"),
 )
 
 _SKIP_SHIELD_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"\b(skip\s+shield|no\s+shield|raw\s+mode|bypass\s+auto[- ]?skill|disable\s+shield)\b"),
+    re.compile(r"(?<!don't\s)(?<!do not\s)(?<!never\s)\b(skip\s+shield|no\s+shield|raw\s+mode|bypass\s+auto[- ]?skill|disable\s+shield)\b"),
 )
 
 _STOP_AFTER_RE = re.compile(
-    r"\b(?:stop\s+after|review\s+after|pause\s+after)\s+(plan|design|build|polish|security)\b"
+    r"\b(?:stop\s+after|review\s+after|pause\s+after)\s+(plan|design|build|polish|security|qa)\b"
     r"|\b(plan|design)\s+only\b"
 )
 
@@ -66,11 +70,13 @@ _ACTION_VERBS = frozenset(
         "transcribe", "caption", "master", "refactor", "convert", "turn",
         "fix", "add", "setup", "configure", "plan", "storyboard", "change",
         "update", "replace", "write", "scaffold", "migrate",
+        "center", "hide", "show", "increase", "decrease", "remove", "trim",
+        "model", "sculpt", "rig",
     }
 )
 
 _CONTEXT_TARGET_WORDS = frozenset(
-    {"this", "current", "existing", "here", "our", "project", "repo", "site", "page", "app", "ui"}
+    {"this", "it", "current", "existing", "here", "our", "project", "repo", "site", "page", "app", "ui"}
 )
 _UPGRADE_INTENT_WORDS = frozenset(
     {
@@ -94,10 +100,12 @@ _REDESIGN_CUES: tuple[str, ...] = (
 
 # Lane 1 — Quick Pass patterns: targeted single-step tweaks (max 1 skill, no 6-stage relay)
 _LANE1_QUICK_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"^(?:please\s+)?(?:change|set|make|update|turn)\s+(?:this|the|my|our)?\s*(?:button|border|text|font|icon|badge|header|navbar|card|padding|margin|background|color)\b"),
-    re.compile(r"^(?:please\s+)?add\s+(?:a\s+)?(?:button|dark\s+mode(?:\s+toggle)?|tooltip|badge|icon|unit\s+test|spinner|copy\s+button)\b"),
-    re.compile(r"^(?:please\s+)?(?:compress|convert|trim|resize|crop|extract\s+audio|extract\s+frame)\s+(?:this|the|my)\b"),
-    re.compile(r"^(?:please\s+)?(?:fix|resolve)\s+(?:this|the)\s+(?!404\b)(?:button|overflow|padding|alignment|timeout|query|import|lint|warning|bug)\b"),
+    re.compile(r"^(?:please\s+)?(?:change|set|make|update|turn|center|hide|show|increase|decrease)\s+(?:(?:this|the|my|our|a|an)\s+)?(?:[a-z0-9+#.-]+\s+){0,2}(?:button|border|text|font|icon|badge|header|navbar|footer|sidebar|div|modal|title|card|padding|margin|spacing|background|color)\b"),
+    re.compile(r"^(?:please\s+)?(?:add|remove)\s+(?:(?:a|an|the|this|unused)\s+)?(?:[a-z0-9+#.-]+\s+){0,2}(?:button|dark\s+mode(?:\s+toggle)?|tooltip|badge|icon|unit\s+test|spinner|copy\s+button|import|hover\s+glow)\b"),
+    re.compile(r"^(?:please\s+)?(?:compress|convert|trim|resize|crop|extract\s+audio|extract\s+frame)\s+(?:(?:this|the|my)\s+)?[a-z0-9+#.-]+"),
+    re.compile(r"^(?:please\s+)?(?:fix|resolve)\s+(?:(?:this|the|my|our|a|an)\s+)?(?!404\s+not\s+found\s+page\b)(?:[a-z0-9+#.-]+\s+){0,3}(?:button|overflow|padding|alignment|timeout|timeouts|query|import|lint|warning|bug|layout|typeerror|link|z-index|error|issue|login)\b"),
+    re.compile(r"\b(?:button|navbar|footer|sidebar|border|padding|margin|spacing)\b.*\b(?:color|blue|red|green|dark|bigger|smaller|center|hide|kar\s+de|kar\s+do)\b"),
+    re.compile(r"\b(?:login|form|css|ui)\s+bug\b.*\b(?:fix|kar\s+de|kar\s+do)\b|\bfix\s+(?:the\s+)?(?:login|ui|css|button)\s+bug\b"),
     re.compile(r"\b(?:quick\s+tweak|small\s+tweak|minor\s+change|one[- ]line\s+fix)\b"),
 )
 
@@ -112,6 +120,25 @@ _FULL_STUDIO_NOUNS = frozenset(
 
 # Cache compiled boundary patterns for taxonomy keywords across warm calls
 _KW_REGEX_CACHE: dict[str, re.Pattern[str]] = {}
+_FUZZY_VOCAB_CACHE: dict[int, tuple[tuple[str, ...], dict[str, str]]] = {}
+
+
+def _get_fuzzy_vocab(domains_cfg: dict[str, Any]) -> tuple[tuple[str, ...], dict[str, str]]:
+    """Build cached single-word vocabulary (len >= 4) mapping keywords -> domain for strict typo rescue."""
+    key = id(domains_cfg)
+    cached = _FUZZY_VOCAB_CACHE.get(key)
+    if cached is not None:
+        return cached
+    word_to_dom: dict[str, str] = {}
+    for dom, spec in domains_cfg.items():
+        for kw in list(spec.get("keywords", [])) + list(spec.get("synonyms", [])):
+            kw_l = kw.lower().strip()
+            if " " not in kw_l and len(kw_l) >= 4 and kw_l.isalpha():
+                word_to_dom.setdefault(kw_l, dom)
+    vocab = tuple(sorted(set(word_to_dom.keys()) | {v for v in _ACTION_VERBS if len(v) >= 4}))
+    res = (vocab, word_to_dom)
+    _FUZZY_VOCAB_CACHE[key] = res
+    return res
 
 
 def _kw_matches(kw_low: str, text_low: str) -> bool:
@@ -129,11 +156,18 @@ def _kw_matches(kw_low: str, text_low: str) -> bool:
 
 
 def is_read_only_question(cleaned_prompt: str, has_action: bool) -> bool:
-    """Return True if scrubbed prompt is purely explanatory/diagnostic with no build/edit verb."""
-    if has_action:
-        return False
+    """Return True if scrubbed prompt is purely explanatory/diagnostic with no imperative build/edit verb."""
     low = " ".join(cleaned_prompt.strip().split()).lower().rstrip("!.?")
     if not low:
+        return False
+    # Explicit "how to <verb>" / "how do I <verb>" / "explain how to <verb>" are read-only even if they contain an action verb
+    if re.match(
+        r"^(?:please\s+)?(?:(?:can|could)\s+you\s+)?(?:explain|tell\s+me|walk\s+me\s+through)\s+how\s+to\b"
+        r"|^(?:please\s+)?how\s+(?:do|can|should|would)\s+i\b",
+        low,
+    ):
+        return True
+    if has_action:
         return False
     return any(pat.search(low) for pat in _READ_ONLY_PATTERNS)
 
@@ -273,10 +307,12 @@ def analyze_intent(
     cfg: AppConfig,
     project_dna: ProjectDNA,
     include_implicit_stages: bool = True,
+    run_precheck: bool = True,
 ) -> IntentAnalysis:
-    pre = fast_lane0_precheck(prompt)
-    if pre is not None:
-        return pre
+    if run_precheck:
+        pre = fast_lane0_precheck(prompt)
+        if pre is not None:
+            return pre
 
     clean = " ".join(prompt.strip().split())
     low_raw = clean.lower().rstrip("!.?")
@@ -310,6 +346,9 @@ def analyze_intent(
         sc = 0.0
         for kw in spec.get("keywords", []):
             kw_l = kw.lower()
+            if kw_l == "marketing" and dom == "writing-marketing":
+                if re.search(r"\bmarketing\s+(?:site|page|website|landing)\b", low):
+                    continue
             if _kw_matches(kw_l, low):
                 sc += 3.0 if " " in kw_l else 2.0
                 if len(kw_l) >= 4:
@@ -329,6 +368,28 @@ def analyze_intent(
         if sc > 0:
             domain_scores[dom] = sc
 
+    # Strict sub-ms fuzzy typo rescue (len >= 4, cutoff=0.80) ONLY when exact triage found 0 domains on >=4-word prompts
+    if not domain_scores and len(words) >= 4:
+        vocab, word_to_dom = _get_fuzzy_vocab(domains_cfg)
+        rescued_actions = 0
+        rescued_dom_hits: dict[str, float] = {}
+        for w in words:
+            if len(w) < 4 or not w.isalpha():
+                continue
+            matches = difflib.get_close_matches(w, vocab, n=1, cutoff=0.80)
+            if not matches:
+                continue
+            m = matches[0]
+            if m in _ACTION_VERBS:
+                rescued_actions += 1
+                has_action = True
+            dom = word_to_dom.get(m)
+            if dom and dom not in negated_domain_set and dom not in gated_domains:
+                rescued_dom_hits[dom] = rescued_dom_hits.get(dom, 0.0) + 1.8
+        # Require >= 2 fuzzy hits (or action + domain) to keep 0% false positives on gibberish
+        if rescued_dom_hits and (len(rescued_dom_hits) >= 2 or rescued_actions >= 1 or sum(rescued_dom_hits.values()) >= 3.5):
+            domain_scores.update(rescued_dom_hits)
+
     # Fold in Project DNA when prompt is contextual/vague or references current workspace
     if is_vague_upgrade or not domain_scores or bool(word_set & {"this", "current", "here", "project", "repo"}):
         for d in project_dna.inferred_domains:
@@ -336,6 +397,9 @@ def analyze_intent(
                 continue
             if d not in gated_domains or d in domain_scores:
                 domain_scores[d] = domain_scores.get(d, 0.0) + (2.5 if is_vague_upgrade else 1.2)
+
+    if not domain_scores and is_vague_upgrade and has_action and "design-ui" not in negated_domain_set:
+        domain_scores["design-ui"] = 2.0
 
     if len(words) <= 3 and not domain_scores and not has_action:
         return IntentAnalysis(
@@ -355,44 +419,51 @@ def analyze_intent(
             negated_domains=prep.negated_domains,
         )
 
-    if not domain_scores:
-        if has_action and len(words) >= 4:
-            domain_scores["engineering"] = 1.5
+    # Check Lane 1 Quick Pass BEFORE empty-domain Lane 0 exit so 1-line UI/code tweaks never silence
+    low_l1 = re.sub(r"^[^a-z0-9]+", "", low)
+    has_multi_conj = any(c in low for c in (" and ", " plus ", " also ", " then ", " along with "))
+    matches_lane1_pat = any(p.search(low_l1) or p.search(low) for p in _LANE1_QUICK_PATTERNS)
+    has_full_studio_noun = bool(word_set & _FULL_STUDIO_NOUNS) and any(
+        w in word_set for w in ("build", "create", "make", "design", "redesign", "architect", "remake", "clone")
+    )
+    allow_short_conj = has_multi_conj and len(words) <= 10 and not has_full_studio_noun
+    is_lane1_quick = (
+        matches_lane1_pat
+        and len(words) <= 15
+        and (not has_multi_conj or allow_short_conj)
+        and not has_full_studio_noun
+        and not stop_after_stage
+    )
+
+    if is_lane1_quick and not domain_scores:
+        if any(w in low for w in ("button", "div", "padding", "margin", "spacing", "navbar", "footer", "sidebar", "color", "font", "css", "spinner", "modal", "z-index", "blue", "hover")):
+            domain_scores["design-ui"] = 2.0
+        elif any(w in low for w in ("audio", "dead air", "trim", "volume")):
+            domain_scores["sound-audio"] = 2.0
         else:
-            return IntentAnalysis(
-                should_activate=False,
-                triage_reason="No actionable build/design/media domain detected — staying silent.",
-                prompt=clean,
-                active_domains=[],
-                archetype_id="",
-                archetype_label="",
-                stage_plan={},
-                hype_queries=[],
-                is_redesign=False,
-                lane="Silent",
-                lane_id=0,
-                cleaned_prompt=effective_clean,
-                negated_terms=prep.negated_terms,
-                negated_domains=prep.negated_domains,
-            )
+            domain_scores["engineering"] = 2.0
+
+    if not domain_scores:
+        return IntentAnalysis(
+            should_activate=False,
+            triage_reason="No actionable build/design/media domain detected — staying silent.",
+            prompt=clean,
+            active_domains=[],
+            archetype_id="",
+            archetype_label="",
+            stage_plan={},
+            hype_queries=[],
+            is_redesign=False,
+            lane="Silent",
+            lane_id=0,
+            cleaned_prompt=effective_clean,
+            negated_terms=prep.negated_terms,
+            negated_domains=prep.negated_domains,
+        )
 
     ranked_domains = [
         d for d, _ in sorted(domain_scores.items(), key=lambda kv: kv[1], reverse=True)
     ]
-
-    # Detect Lane 1 — Quick Pass (targeted single-step tweak -> max 1 skill, no Beginner Shield, no 6-stage relay)
-    has_multi_conj = any(c in low for c in (" and ", " plus ", " also ", " then ", " along with "))
-    matches_lane1_pat = any(p.search(low) for p in _LANE1_QUICK_PATTERNS)
-    has_full_studio_noun = bool(word_set & _FULL_STUDIO_NOUNS) and any(
-        w in word_set for w in ("build", "create", "make", "design", "redesign", "architect", "remake", "clone")
-    )
-    is_lane1_quick = (
-        matches_lane1_pat
-        and len(words) <= 15
-        and not has_multi_conj
-        and not has_full_studio_noun
-        and not stop_after_stage
-    )
 
     if is_lane1_quick:
         primary_dom = ranked_domains[0]
@@ -438,15 +509,26 @@ def analyze_intent(
         ):
             continue
         asc = 0.0
+        trig_hits = 0
         for trig in aspec.get("triggers", []):
             tl = trig.lower()
             if _kw_matches(tl, low):
                 asc += 4.0 if " " in tl else 2.8
+                trig_hits += 1
             elif exp_blob and _kw_matches(tl, exp_blob):
                 asc += 1.6
-        for adom in aspec.get("domains", []):
-            if adom in domain_scores:
-                asc += min(2.0, domain_scores[adom] * 0.45)
+                trig_hits += 1
+        # Require >=1 trigger hit for trigger-gated specialized archetypes to prevent gravity wells
+        _trigger_only_archs = frozenset({"mobile_flutter_app", "reference_video_remake", "short_video_reel"})
+        if trig_hits > 0 or (
+            aid not in _trigger_only_archs
+            and arch_doms
+            and ranked_domains
+            and arch_doms[0] == ranked_domains[0]
+        ):
+            for adom in aspec.get("domains", []):
+                if adom in domain_scores:
+                    asc += min(2.0, domain_scores[adom] * 0.45)
         if asc > 0:
             arch_scores[aid] = asc
 
@@ -478,14 +560,14 @@ def analyze_intent(
         archetype_label = str(primary_spec.get("label", primary_id))
 
         selected_specs = [primary_spec]
-        if (
-            has_multi_conj
-            and len(best_arch_ids) >= 2
-            and arch_scores[best_arch_ids[1]] >= arch_scores[primary_id] * 0.75
-        ):
+        if has_multi_conj and len(best_arch_ids) >= 2:
             sec_spec = archetypes[best_arch_ids[1]]
-            selected_specs.append(sec_spec)
-            archetype_label = f"{primary_spec['label']} + {sec_spec['label']}"
+            sec_primary_dom = sec_spec.get("domains", [""])[0]
+            prim_primary_dom = primary_spec.get("domains", [""])[0]
+            merge_ratio = 0.45 if (sec_primary_dom and sec_primary_dom != prim_primary_dom) else 0.75
+            if arch_scores[best_arch_ids[1]] >= arch_scores[primary_id] * merge_ratio:
+                selected_specs.append(sec_spec)
+                archetype_label = f"{primary_spec['label']} + {sec_spec['label']}"
 
         for sp in selected_specs:
             for d in sp.get("domains", []):
@@ -494,6 +576,12 @@ def analyze_intent(
             for hq in sp.get("hype_queries", []):
                 if hq not in hype_queries:
                     hype_queries.append(hq)
+
+        # Keep pure photo/image prompts free of video-motion leakage unless video is explicitly requested
+        if primary_id == "photo_image_studio" and not (
+            word_set & {"video", "reel", "reels", "clip", "footage", "shorts", "tiktok", "animation", "motion"}
+        ):
+            active_domains = [d for d in active_domains if d != "video-motion"]
 
         for stg in stages_order:
             if stg == "security" and "security" in negated_domain_set:
@@ -534,14 +622,14 @@ def analyze_intent(
                 "implicit_why": "Verify output accuracy and edge cases before delivery",
             }
 
-    # Honor explicit user brake pedal ("stop after Plan" / "stop after Design" / "plan only")
-    if stop_after_stage and stop_after_stage in stage_plan:
-        truncated: dict[str, dict[str, str]] = {}
-        for k, v in stage_plan.items():
-            truncated[k] = v
-            if k == stop_after_stage:
-                break
-        stage_plan = truncated
+    # Honor explicit user brake pedal ("stop after Plan" / "stop after Security") by stages_order index
+    if stop_after_stage and stop_after_stage in stages_order:
+        cutoff_idx = stages_order.index(stop_after_stage)
+        stage_plan = {
+            k: v
+            for k, v in stage_plan.items()
+            if (stages_order.index(k) if k in stages_order else 99) <= cutoff_idx
+        }
 
     return IntentAnalysis(
         should_activate=True,

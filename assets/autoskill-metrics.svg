@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 132" width="1200" height="132" role="img" aria-label="Auto Skill Verified Metrics Strip">
+  <defs>
+    <linearGradient id="stripBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FAF9F6"/>
+      <stop offset="50%" stop-color="#F4F1EA"/>
+      <stop offset="100%" stop-color="#FAF9F6"/>
+    </linearGradient>
+    <filter id="soft" x="-5%" y="-15%" width="110%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#18181B" flood-opacity="0.05"/>
+    </filter>
+  </defs>
+
+  <rect x="2" y="8" width="1196" height="116" rx="22" fill="url(#stripBg)" stroke="#E2DDD2" stroke-width="1.5" filter="url(#soft)"/>
+
+  <!-- Dividers -->
+  <line x1="300" y1="30" x2="300" y2="102" stroke="#E2DDD2" stroke-width="1.2"/>
+  <line x1="600" y1="30" x2="600" y2="102" stroke="#E2DDD2" stroke-width="1.2"/>
+  <line x1="900" y1="30" x2="900" y2="102" stroke="#E2DDD2" stroke-width="1.2"/>
+
+  <!-- Stat 1 -->
+  <g transform="translate(150, 0)" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <text x="0" y="64" font-size="36" font-weight="800" letter-spacing="-1.2" fill="#2D6A4F">9.9 ms</text>
+    <text x="0" y="90" font-size="12" font-weight="600" letter-spacing="0.8" fill="#52525B">AVG WARM ROUTING</text>
+  </g>
+
+  <!-- Stat 2 -->
+  <g transform="translate(450, 0)" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <text x="0" y="64" font-size="36" font-weight="800" letter-spacing="-1.2" fill="#18181B">58 / 58</text>
+    <text x="0" y="90" font-size="12" font-weight="600" letter-spacing="0.8" fill="#52525B">TESTS &amp; FUZZ PASS</text>
+  </g>
+
+  <!-- Stat 3 -->
+  <g transform="translate(750, 0)" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <text x="0" y="64" font-size="36" font-weight="800" letter-spacing="-1.2" fill="#2D6A4F">0 deps</text>
+    <text x="0" y="90" font-size="12" font-weight="600" letter-spacing="0.8" fill="#52525B">PYTHON STDLIB + FTS5</text>
+  </g>
+
+  <!-- Stat 4 -->
+  <g transform="translate(1050, 0)" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <text x="0" y="64" font-size="36" font-weight="800" letter-spacing="-1.2" fill="#18181B">100%</text>
+    <text x="0" y="90" font-size="12" font-weight="600" letter-spacing="0.8" fill="#52525B">OFFLINE · 0 IDLE RAM</text>
+  </g>
+
+  <!-- Subtle bottom sage hairline accent -->
+  <rect x="44" y="122" width="1112" height="2" rx="1" fill="#2D6A4F" fill-opacity="0.22"/>
+</svg>
